@@ -57,6 +57,7 @@ import type {
 	ExtensionUISelectItem,
 	ExtensionWidgetContent,
 	ExtensionWidgetOptions,
+	TranscriptEvent,
 } from "../extensibility/extensions";
 import type {
 	CompactOptions,
@@ -335,6 +336,7 @@ import {
 	cfgTuiColorfulMarkdown,
 	cfgTuiShowLinkUrl,
 	cfgTuiRenderMermaid,
+	cfgTuiCodeFrame,
 	cfgTuiRenderEmbeds,
 	cfgTuiRenderSvg,
 	cfgTuiResizeScrollback,
@@ -399,6 +401,7 @@ import {
 } from "../session/context-settings";
 import { followTerminal, onThemeChange, setSymbolPreset } from "../ui/theme/service";
 import {
+	type Accessor,
 	batch,
 	createRoot,
 	effect,
@@ -508,6 +511,7 @@ const cfgLiveUiSettings = combine({
 	"tui.colorfulMarkdown": cfgTuiColorfulMarkdown,
 	"tui.showLinkUrl": cfgTuiShowLinkUrl,
 	"tui.renderMermaid": cfgTuiRenderMermaid,
+	"tui.codeFrame": cfgTuiCodeFrame,
 	"tui.renderSvg": cfgTuiRenderSvg,
 	"tui.renderEmbeds": cfgTuiRenderEmbeds,
 	"extensionRenderers.assistantText": cfgExtensionAssistantTextRenderers,
@@ -3104,6 +3108,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			colorful: cfgTuiColorfulMarkdown.get(this.settings),
 			mermaid: cfgTuiRenderMermaid.get(this.settings),
 			linkUrls: cfgTuiShowLinkUrl.get(this.settings),
+			codeFrame: cfgTuiCodeFrame.get(this.settings),
 		});
 	}
 
@@ -3183,7 +3188,16 @@ export class InteractiveMode implements InteractiveModeContext {
 		) {
 			rebuildChat = true;
 		}
-		if (any("tui.colorfulMarkdown", "tui.showLinkUrl", "tui.renderMermaid", "tui.renderSvg", "tui.renderEmbeds")) {
+		if (
+			any(
+				"tui.colorfulMarkdown",
+				"tui.showLinkUrl",
+				"tui.renderMermaid",
+				"tui.codeFrame",
+				"tui.renderSvg",
+				"tui.renderEmbeds",
+			)
+		) {
 			this.#syncTranscriptDisplaySettings();
 			resetDisplay = true;
 		}
@@ -6107,6 +6121,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		options?: { readonly deferred?: boolean; readonly recorded?: BashExecutionMessage | PythonExecutionMessage },
 	): ExecRunPresentation => this.#presenter.presentExecRun(run, options);
 	transcriptEntry = (block: TranscriptBlock): TranscriptEntry | undefined => this.#presenter.transcriptEntry(block);
+	presentEvent = (event: Accessor<TranscriptEvent>): TranscriptBlock => this.#presenter.presentEvent(event);
 
 	showWorking(kind: WorkingKind, spec: WorkingSpec): void {
 		this.#working.show(kind, spec);

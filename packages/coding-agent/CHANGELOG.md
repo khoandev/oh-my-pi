@@ -16,6 +16,7 @@
 - Eval `judge()` takes `box` questions: where a target is in an attached image, as edge fractions (TypeSafe Jev 1.14+).
 - `ask` can put rapid-fire yes/no questions as a `<booldeck>` deck of `<card>`s with pictures, SVG or Mermaid diagrams: swipe right for yes, left for no, up to skip, with undo. Tern lets you throw cards with the pointer; the terminal draws them as 3D ASCII cards that tilt, fly off and settle, decided with ←/→/↑. Answers arrive as `true`/`false` per card.
 - `ask` forms draw `<pre class="mermaid">` diagrams, and the terminal now draws `<img>` pictures instead of naming them.
+- `tui.codeFrame` (Appearance → Display → Frame Code Blocks, off by default) draws code blocks between dashed hairlines, the top one carrying the language, instead of ``` rows; terminal only ([#20913](https://github.com/can1357/oh-my-pi/pull/20913) by [@wapenshaw](https://github.com/wapenshaw))
 
 ### Changed
 
@@ -79,6 +80,19 @@
 - Selective commits: a bare `take(path)` now refuses, naming the units, when it would add `pre-existing` lines or another agent's lines to the commit ([#20036](https://github.com/can1357/oh-my-pi/issues/20036), [#20221](https://github.com/can1357/oh-my-pi/pull/20221) by [@JamieJ5926](https://github.com/JamieJ5926)).
 - The `cache` status segment shows again under the built-in `nerd` and `full` presets, and the preset's `hostname`, `time` and `time_spent` segments update on their own again ([#20911](https://github.com/can1357/oh-my-pi/issues/20911)).
 - A tool card that is still running, such as a `hub` wait, keeps animating and shows its result when a new turn starts before it finishes ([#11136](https://github.com/can1357/oh-my-pi/issues/11136)).
+- A selective commit of a file moved with `git mv` and then edited no longer leaves the moved path staged with its pre-edit content, so the next `git rebase` doesn't stop on it ([#20298](https://github.com/can1357/oh-my-pi/issues/20298), [#20308](https://github.com/can1357/oh-my-pi/pull/20308) by [@koeria](https://github.com/koeria)).
+- On Linux, a prompt no longer hangs at `Working…` when `systemd-logind` doesn't answer the sleep-inhibitor call: the call gives up after 2 seconds and sleep prevention is disabled for the rest of the session ([#20307](https://github.com/can1357/oh-my-pi/issues/20307)).
+- The working row no longer keeps naming a finished tool beside the final answer; with parallel tools it falls back to the latest one still running ([#20313](https://github.com/can1357/oh-my-pi/issues/20313)).
+- Tool commands in `bash` now take several values after an array flag (`--paths a b c`), and refuse a relative path argument after a `cd` instead of silently resolving it against the session directory ([#20271](https://github.com/can1357/oh-my-pi/issues/20271), [#20288](https://github.com/can1357/oh-my-pi/pull/20288) by [@koeria](https://github.com/koeria)).
+- Tool commands in `bash` now take several values after an array flag (`--paths a b c`), and refuse a relative or omitted path argument after a `cd` instead of silently resolving it against the session directory ([#20271](https://github.com/can1357/oh-my-pi/issues/20271), [#20288](https://github.com/can1357/oh-my-pi/pull/20288) by [@koeria](https://github.com/koeria)).
+- Extension transcript presenters (`registerTranscriptPresenter`) now receive TTSR notices and todo reminders as `event` blocks, so they can compact or hide them, and are asked again when a TTSR notice gains rules ([#20994](https://github.com/can1357/oh-my-pi/issues/20994)).
+- A `context` hook or extension that returns a message without valid `content` no longer makes the next request fail with `undefined is not an object`: the message is dropped and the handler's error is reported ([#20910](https://github.com/can1357/oh-my-pi/issues/20910)).
+- Codex auto-reset no longer spends another ChatGPT Team member's saved reset: usage reports are matched to the member's own credential, not just the shared workspace account ([#20619](https://github.com/can1357/oh-my-pi/issues/20619)).
+- An Anthropic `compaction_content_mismatch` rejection of server-compacted content now ends the turn with its error instead of retrying, rotating credentials, compacting or falling back to another model, none of which can succeed ([#15377](https://github.com/can1357/oh-my-pi/issues/15377)).
+- Extension transcript presenters (`registerTranscriptPresenter`) now receive TTSR notices and todo reminders as `event` blocks, so they can compact or hide them, and are asked again when a TTSR notice gains rules ([#20994](https://github.com/can1357/oh-my-pi/issues/20994)).
+- A `context` hook or extension that returns a message without valid `content` no longer makes the next request fail with `undefined is not an object`: the message is dropped and the handler's error is reported ([#20910](https://github.com/can1357/oh-my-pi/issues/20910)).
+- Codex auto-reset no longer spends another ChatGPT Team member's saved reset: usage reports are matched to the member's own credential, not just the shared workspace account ([#20619](https://github.com/can1357/oh-my-pi/issues/20619)).
+- An Anthropic `compaction_content_mismatch` rejection of server-compacted content now ends the turn with its error instead of retrying, rotating credentials, compacting or falling back to another model, none of which can succeed ([#15377](https://github.com/can1357/oh-my-pi/issues/15377)).
 
 ## [19.3.0] - 2026-11-28
 
