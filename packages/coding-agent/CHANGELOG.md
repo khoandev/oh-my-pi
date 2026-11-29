@@ -14,6 +14,8 @@
 - `OMP_JITDUMP=1` starts the dev launcher with a JavaScriptCore jitdump in `~/.omp/jitdump`, so native profilers such as `sample` can name JIT frames. Processes omp spawns do not dump, and dumps of exited processes are deleted at startup.
 - Browser tabs have `tab.act(intent)` and `tab.expect(condition)`, and computer-use windows `win.act(intent)` and `win.expect(condition)`: the judge model picks and clicks, fills, presses or types into the element an intent describes, or checks a condition against a screenshot, so the agent can run tedious multi-step navigation (chains of links, menus, settings panes) in one loop instead of a turn per step. `act` acts only when confident and the intent tells the element apart from look-alikes; otherwise it throws with the candidates. `act.enabled` (`auto` by default) turns them on only while the judge role resolves to a native judge, like `find`.
 - Eval `judge()` takes `box` questions: where a target is in an attached image, as edge fractions (TypeSafe Jev 1.14+).
+- `ask` can put rapid-fire yes/no questions as a `<booldeck>` deck of `<card>`s with pictures, SVG or Mermaid diagrams: swipe right for yes, left for no, up to skip, with undo. Tern lets you throw cards with the pointer; the terminal draws them as 3D ASCII cards that tilt, fly off and settle, decided with ←/→/↑. Answers arrive as `true`/`false` per card.
+- `ask` forms draw `<pre class="mermaid">` diagrams, and the terminal now draws `<img>` pictures instead of naming them.
 
 ### Changed
 
@@ -28,6 +30,7 @@
 ### Fixed
 
 - LiteLLM providers in `models.yml` now offer exactly the reasoning levels their deployments declare in `model_info.reasoning_effort_levels`, and a declared `none` turns thinking off ([#11353](https://github.com/can1357/oh-my-pi/issues/11353))
+- In Tern, Copy message on a sent prompt copies its images too: pasted into another omp composer, they attach again instead of leaving `[Image #1, …]` markers.
 - Service logs (`o2ctl services logs`, `read proc://<name>`, `omp ps logs`), `notify` lines and `ready.log` matches now read a line the service redrew in place (progress bars, spinners) once, in its last state, instead of piling every redraw and escape sequence onto one line.
 - CPU profiles in `/debug` performance reports and `omp debug profile` now cover the whole capture and show idle time as `(idle)`. Before, they kept only the last fraction of a second, charged idle gaps to whichever function ran next, and stopped the event-loop watchdog's sampler for the rest of the session.
 - Two-row tables whose row names only mention words like "new" or "previous" in passing (commit summaries, for example) no longer get an auto-drawn comparison chart.
@@ -49,6 +52,7 @@
 - The checkpoint tool now clarifies that it marks a conversation checkpoint for rewind, not a Git checkpoint ([#20230](https://github.com/can1357/oh-my-pi/issues/20230), [#20404](https://github.com/can1357/oh-my-pi/pull/20404) by [@JamieJ5926](https://github.com/JamieJ5926)).
 - Agent Activity now shows a subagent’s first response even if the previous refresh showed only its prompt. The subagent HUD and tray no longer show finished subagents as active after late updates or when a collaboration guest joins ([#20989](https://github.com/can1357/oh-my-pi/pull/20989) by [@sjawhar](https://github.com/sjawhar), [#20922](https://github.com/can1357/oh-my-pi/pull/20922) by [@Xytronix](https://github.com/Xytronix)).
 - Fixed unnecessary memory retention when raw SSE debug capture discards events, subagents finish, or file snapshots are no longer needed after `/new` or an advisor restart ([#20982](https://github.com/can1357/oh-my-pi/pull/20982) by [@sjawhar](https://github.com/sjawhar), [#20983](https://github.com/can1357/oh-my-pi/pull/20983) by [@sjawhar](https://github.com/sjawhar), [#20981](https://github.com/can1357/oh-my-pi/pull/20981) by [@sjawhar](https://github.com/sjawhar)).
+- Fixed `!`/`!!` commands that probe the terminal, such as `gh api`, waiting about 5 seconds for a reply that never came ([#10214](https://github.com/can1357/oh-my-pi/issues/10214), [#19946](https://github.com/can1357/oh-my-pi/pull/19946) by [@JamieJ5926](https://github.com/JamieJ5926))
 - ACP turns interrupted by SIGTERM or SIGHUP can now resume with `omp --restore`. ACP terminal commands terminated by a signal now report the corresponding exit code, such as 143 for SIGTERM ([#20446](https://github.com/can1357/oh-my-pi/pull/20446) by [@nick-maderight](https://github.com/nick-maderight), [#20400](https://github.com/can1357/oh-my-pi/pull/20400) by [@JamieJ5926](https://github.com/JamieJ5926)).
 - Collaboration guests now retain earlier conversation history when joining after tool calls or when the host compacts the session or switches branches with `/tree`. Joining a large session while tools are running no longer closes the room due to a send backlog ([#20990](https://github.com/can1357/oh-my-pi/pull/20990) by [@sjawhar](https://github.com/sjawhar), [#17286](https://github.com/can1357/oh-my-pi/issues/17286)).
 - Selective commit summaries now list deselected agent edits under “Left out.” Git hooks run by selective commits also receive `PI_SESSION_ID`, `PI_SESSION_FILE`, and `PI_TOOL_CALL_ID`, just like `bash` commands ([#20397](https://github.com/can1357/oh-my-pi/pull/20397) by [@alphastorm](https://github.com/alphastorm), [#20364](https://github.com/can1357/oh-my-pi/issues/20364), [#20367](https://github.com/can1357/oh-my-pi/pull/20367) by [@Eridanus117](https://github.com/Eridanus117)).
@@ -70,6 +74,11 @@
 - Fixed startup failures when multiple `omp` processes initialize the same database or another process is writing to an up-to-date database ([#17968](https://github.com/can1357/oh-my-pi/pull/17968) by [@sjawhar](https://github.com/sjawhar)).
 - The TUI no longer freezes and ignores input while `read`, `grep`, file mentions, pasted paths, or image loading wait on an unresponsive filesystem such as a dead network mount.
 - The TUI no longer freezes for minutes while an agent streams a large edit and a time-traveling stream rule (TTSR) applies to the edit tool.
+- Tall SVG figures and charts no longer render as a blank gap on short SIXEL and iTerm2 terminals: they are sized to fit above the composer ([#20977](https://github.com/can1357/oh-my-pi/issues/20977)).
+- `--resume <id>`, `/resume <id>` and other explicit id lookups now find Chrome side panel sessions, which only the picker, `--continue` and session lists hide ([#20865](https://github.com/can1357/oh-my-pi/issues/20865)).
+- Selective commits: a bare `take(path)` now refuses, naming the units, when it would add `pre-existing` lines or another agent's lines to the commit ([#20036](https://github.com/can1357/oh-my-pi/issues/20036), [#20221](https://github.com/can1357/oh-my-pi/pull/20221) by [@JamieJ5926](https://github.com/JamieJ5926)).
+- The `cache` status segment shows again under the built-in `nerd` and `full` presets, and the preset's `hostname`, `time` and `time_spent` segments update on their own again ([#20911](https://github.com/can1357/oh-my-pi/issues/20911)).
+- A tool card that is still running, such as a `hub` wait, keeps animating and shows its result when a new turn starts before it finishes ([#11136](https://github.com/can1357/oh-my-pi/issues/11136)).
 
 ## [19.3.0] - 2026-11-28
 
