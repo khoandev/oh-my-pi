@@ -241,7 +241,7 @@ async function loadSessionPicker(init?: { foreign?: boolean }): Promise<SessionP
 			loadPinnedIds: loadPinnedSessionIds,
 			loadHistoryMatcher: () => {
 				const history = HistoryStorage.open();
-				return query => history.matchingSessionIds(query);
+				return (query, sessionIds) => history.matchingSessionExcerpts(query, 200, sessionIds);
 			},
 			deleteSession: async session => {
 				await storage.deleteSessionWithArtifacts(session.path);
@@ -2190,8 +2190,6 @@ export async function runRootCommand(
 		if (parsedArgs.offline) cfgOffline.override(settingsInstance, true);
 		if (parsedArgs.mode === "rpc" || parsedArgs.mode === "rpc-ui") {
 			applyProtocolDefaults("rpc", settingsInstance);
-			// RPC hosts own their processes: no leftover reminder, no session-end reaping.
-			cfgBashReapBackground.override(settingsInstance, false);
 		} else if (parsedArgs.mode === "acp") {
 			applyProtocolDefaults("acp", settingsInstance);
 		}
@@ -2259,9 +2257,11 @@ export async function runRootCommand(
 		}
 		// Print, RPC and ACP hosts serve a caller (script, harness, editor) that outlives the
 		// session and uses the servers a run leaves running; keep them past this process's
-		// exit, as `nohup cmd &` is.
+		// exit, as `nohup cmd &` is: services persist, and `cmd &` leftovers get no reminder
+		// and no session-end reaping.
 		if (!isInteractive) {
 			cfgLaunchPersist.override(settingsInstance, true);
+			cfgBashReapBackground.override(settingsInstance, false);
 		}
 		// Apply --hide-thinking CLI flag (ephemeral, not persisted)
 		if (parsedArgs.hideThinking) {
@@ -2484,7 +2484,7 @@ export async function runRootCommand(
 			);
 			let preloadedAllSessions: PickerListing | undefined;
 			// Preliminary rows are never empty while the full scan has sessions:
-			// with nothing indexed, the listing waits for the scan.
+			// with nothing indexed or cached, the listing scans until it finds a row.
 			if (folder.sessions.length === 0) {
 				// Probe globally so we can exit fast when the user has no sessions at
 				// all, but never auto-switch the picker into all-projects scope — that

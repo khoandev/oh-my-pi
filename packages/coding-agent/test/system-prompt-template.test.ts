@@ -89,7 +89,7 @@ async function render(
 	return { ...result, text: result.systemPrompt.join("\n\n") };
 }
 
-describe("system prompt Handlebars templates", () => {
+describe("system prompt templates", () => {
 	it("prefers a project SYSTEM.md over a project SYSTEM_TEMPLATE.md", async () => {
 		await withDiscoveryHome(async ({ cwd, projectConfig }) => {
 			const templatePath = path.join(projectConfig, "SYSTEM_TEMPLATE.md");
@@ -206,7 +206,7 @@ describe("system prompt Handlebars templates", () => {
 
 	it("prefers the discovered literal without rendering a same-scope malformed template", async () => {
 		await withDiscoveryHome(async ({ cwd, projectConfig }) => {
-			await Bun.write(path.join(projectConfig, "SYSTEM_TEMPLATE.md"), "{{#if eagerTasks}}");
+			await Bun.write(path.join(projectConfig, "SYSTEM_TEMPLATE.md"), "{% if eagerTasks %}");
 			await Bun.write(path.join(projectConfig, "SYSTEM.md"), "fallback literal prompt");
 
 			const result = await buildSystemPrompt(options(cwd));
@@ -218,7 +218,7 @@ describe("system prompt Handlebars templates", () => {
 
 	it("warns on a malformed discovered template and falls back to the bundled prompt", async () => {
 		await withDiscoveryHome(async ({ cwd, projectConfig }) => {
-			await Bun.write(path.join(projectConfig, "SYSTEM_TEMPLATE.md"), "{{#if eagerTasks}}");
+			await Bun.write(path.join(projectConfig, "SYSTEM_TEMPLATE.md"), "{% if eagerTasks %}");
 
 			const result = await buildSystemPrompt(options(cwd));
 			const text = result.systemPrompt.join("\n\n");
@@ -302,7 +302,7 @@ describe("system prompt Handlebars templates", () => {
 		expect(result.toolCommandCatalogNames).toEqual(["fetch"]);
 	});
 
-	it("does not recursively render Handlebars syntax contained in inserted data", async () => {
+	it("does not recursively render template syntax contained in inserted data", async () => {
 		using tempDir = TempDir.createSync("@omp-system-prompt-template-literal-");
 		const inserted = "literal data {{eagerTasks}}";
 		const result = await render(tempDir.path(), literalDataTemplate, {
@@ -341,7 +341,7 @@ describe("system prompt Handlebars templates", () => {
 	it("surfaces malformed and empty explicit templates", async () => {
 		using tempDir = TempDir.createSync("@omp-system-prompt-template-invalid-");
 		await expect(
-			buildSystemPrompt(options(tempDir.path(), { systemPromptTemplate: "{{#if eagerTasks}}" })),
+			buildSystemPrompt(options(tempDir.path(), { systemPromptTemplate: "{% if eagerTasks %}" })),
 		).rejects.toThrow("Invalid system prompt template");
 		await expect(buildSystemPrompt(options(tempDir.path(), { systemPromptTemplate: "" }))).rejects.toThrow(
 			"System prompt template must not be empty",
@@ -409,7 +409,7 @@ describe("per-model system prompt template", () => {
 		},
 		{
 			name: "malformed",
-			content: "{{#if eagerTasks}}",
+			content: "{% if eagerTasks %}",
 			warning: "Ignoring invalid system prompt template file; using the bundled prompt",
 		},
 	];
