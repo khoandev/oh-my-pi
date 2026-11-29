@@ -12,6 +12,8 @@
 - `o2ctl services` now shows service status and recent logs, restarts services with saved launch commands, and unregisters adopted services without stopping their processes.
 - Python `eval` kernels now reclaim memory after five unused turns when usage exceeds 2 GB and prompt the agent to reset the kernel at 4 GB. On macOS, kernels return freed memory to the system by default unless `MallocLargeCache` is already set.
 - `OMP_JITDUMP=1` starts the dev launcher with a JavaScriptCore jitdump in `~/.omp/jitdump`, so native profilers such as `sample` can name JIT frames. Processes omp spawns do not dump, and dumps of exited processes are deleted at startup.
+- Browser tabs have `tab.act(intent)` and `tab.expect(condition)`, and computer-use windows `win.act(intent)` and `win.expect(condition)`: the judge model picks and clicks, fills, presses or types into the element an intent describes, or checks a condition against a screenshot, so the agent can run tedious multi-step navigation (chains of links, menus, settings panes) in one loop instead of a turn per step. `act` acts only when confident and the intent tells the element apart from look-alikes; otherwise it throws with the candidates. `act.enabled` (`auto` by default) turns them on only while the judge role resolves to a native judge, like `find`.
+- Eval `judge()` takes `box` questions: where a target is in an attached image, as edge fractions (TypeSafe Jev 1.14+).
 
 ### Changed
 
@@ -26,8 +28,11 @@
 ### Fixed
 
 - LiteLLM providers in `models.yml` now offer exactly the reasoning levels their deployments declare in `model_info.reasoning_effort_levels`, and a declared `none` turns thinking off ([#11353](https://github.com/can1357/oh-my-pi/issues/11353))
+- Service logs (`o2ctl services logs`, `read proc://<name>`, `omp ps logs`), `notify` lines and `ready.log` matches now read a line the service redrew in place (progress bars, spinners) once, in its last state, instead of piling every redraw and escape sequence onto one line.
+- CPU profiles in `/debug` performance reports and `omp debug profile` now cover the whole capture and show idle time as `(idle)`. Before, they kept only the last fraction of a second, charged idle gaps to whichever function ran next, and stopped the event-loop watchdog's sampler for the rest of the session.
 - Two-row tables whose row names only mention words like "new" or "previous" in passing (commit summaries, for example) no longer get an auto-drawn comparison chart.
 - `edit`: a `*** Replace Block:` with no body, followed by another operation or `*** End Patch`, now deletes the block instead of failing the whole edit.
+- Large command outputs full of lines ending in `{` or `[` (code, logs, unbalanced text) no longer stall while their JSON blocks are compacted.
 - `/resume` opens and filters large histories more responsively. Prompt history matches by word prefix, and recent matching prompts no longer sit below weeks-old partial title matches.
 - Daemons that bash commands launch and that detach themselves (such as `ovnfs serve` started by `ovnfs start`) are no longer reported as leftover background processes or killed when the session ends.
 - Large bursts of output from detached or adopted services no longer require loading the entire unread log into memory.
