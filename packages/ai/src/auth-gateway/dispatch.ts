@@ -139,29 +139,61 @@ export async function resolveGatewayApiKey(
 	peer: string,
 	serviceTier?: ServiceTier,
 ): Promise<ResolvedApiKey | GatewayErrorClassification> {
+	const resolved = await resolveGatewayProviderKey(
+		opts,
+		model.provider,
+		sessionId,
+		peer,
+		modelKeyOptions(model, signal, serviceTier),
+	);
+	// OpenCode gateways authenticate their free lanes with the `public`
+	// credential only; a paid lane must fail here with a clear auth error
+	// instead of sending a keyless request upstream.
+	if (
+		"apiKey" in resolved &&
+		resolved.apiKey === NO_AUTH_SENTINEL &&
+		isOpenCodeProvider(model.provider) &&
+		model.cost?.input
+	) {
+		return {
+			status: 401,
+			type: "authentication_error",
+			message: `No credential available for provider ${model.provider}`,
+		};
+	}
+	return resolved;
+}
+
+/**
+ * {@link resolveGatewayApiKey} for a route that names a provider rather than a
+ * model (a service the provider's login authorizes). `keyOptions` carries the
+ * request's abort signal.
+ */
+export async function resolveGatewayProviderKey(
+	opts: AuthGatewayCredentialOptions,
+	provider: string,
+	sessionId: string,
+	peer: string,
+	keyOptions: AuthApiKeyOptions,
+): Promise<ResolvedApiKey | GatewayErrorClassification> {
 	let apiKey: ResolvedApiKey | undefined;
 	try {
 		apiKey = await opts.storage.keys.getWithCredential(
-			model.provider,
-			gatewayCredentialSessionId(opts, model, sessionId),
-			modelKeyOptions(model, signal, serviceTier),
+			provider,
+			gatewayCredentialSessionId(opts, provider, sessionId),
+			keyOptions,
 		);
 	} catch (error) {
 		const classified = classifyGatewayError(error);
-		logger.warn("auth-gateway getApiKey threw", { provider: model.provider, peer, error: classified.message });
+		logger.warn("auth-gateway getApiKey threw", { provider, peer, error: classified.message });
 		return classified;
 	}
 	if (apiKey) return apiKey;
-	if (getProviderDefinition(model.provider)?.allowsMissingApiKey) {
-		// OpenCode gateways authenticate their free lanes with the `public`
-		// credential only; a paid lane must fail here with a clear auth error
-		// instead of sending a keyless request upstream.
-		if (!isOpenCodeProvider(model.provider) || !model.cost?.input) return { apiKey: NO_AUTH_SENTINEL };
-	}
+	if (getProviderDefinition(provider)?.allowsMissingApiKey) return { apiKey: NO_AUTH_SENTINEL };
 	return {
 		status: 401,
 		type: "authentication_error",
-		message: `No credential available for provider ${model.provider}`,
+		message: `No credential available for provider ${provider}`,
 	};
 }
 
@@ -271,7 +303,7 @@ export function buildGatewayApiKeyResolver(
 		if (!lastChance) {
 			const refreshed = await storage.keys.getWithCredential(
 				model.provider,
-				gatewayCredentialSessionId(opts, model, sessionId),
+				gatewayCredentialSessionId(opts, model.provider, sessionId),
 				{
 					...modelKeyOptions(model, sig, serviceTier),
 					forceRefresh: true,
@@ -287,7 +319,7 @@ export function buildGatewayApiKeyResolver(
 		const next = await refreshGatewayApiKeyAfterAuthError(
 			storage,
 			model,
-			gatewayCredentialSessionId(opts, model, sessionId),
+			gatewayCredentialSessionId(opts, model.provider, sessionId),
 			model.provider,
 			previousKey ?? lastKey,
 			error,
@@ -309,8 +341,8 @@ export function buildGatewayApiKeyResolver(
  * once per request, so a retry after the client's restriction is lifted fails
  * instead of resolving unrestricted.
  */
-function gatewayCredentialSessionId(opts: AuthGatewayCredentialOptions, model: Model<Api>, sessionId: string): string {
-	return opts.client?.credentialSessionId(model.provider, sessionId) ?? sessionId;
+function gatewayCredentialSessionId(opts: AuthGatewayCredentialOptions, provider: string, sessionId: string): string {
+	return opts.client?.credentialSessionId(provider, sessionId) ?? sessionId;
 }
 
 /**
