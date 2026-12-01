@@ -12,6 +12,7 @@ import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
 import { opencodeGoUsageProvider } from "@oh-my-pi/pi-ai/usage/opencode-go";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
+import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
 import {
 	OPENCODE_SESSION_TOKEN_PATTERN,
 	OPENCODE_USER_AGENT,
@@ -37,11 +38,11 @@ function model<TApi extends Api>(
 	provider: string,
 	id: string,
 	baseUrl: string,
-	providerType?: string,
+	extra: Pick<ModelSpec<TApi>, "providerType" | "compat"> = {},
 ): Model<TApi> {
 	return buildModel({
+		...extra,
 		provider,
-		providerType,
 		id,
 		name: id,
 		api,
@@ -68,13 +69,16 @@ const proxy = <TApi extends "openai-completions" | "anthropic-messages">(
 	baseUrl = "https://proxy.example/v1",
 ) => model(api, "proxy", "proxy-model", baseUrl);
 /** Credential-bearing custom providers declared as OpenCode backends via `providerType`. */
-const customGoCompletions = () => model("openai-completions", "team-go", "deepseek-v4-pro", TEAM_GO, "opencode-go");
+const goBackend = { providerType: "opencode-go" };
+const customGoCompletions = () => model("openai-completions", "team-go", "deepseek-v4-pro", TEAM_GO, goBackend);
 const customGoResponses = (id = "muse-spark-1.3-contributor") =>
-	model("openai-responses", "team-go", id, TEAM_GO, "opencode-go");
+	model("openai-responses", "team-go", id, TEAM_GO, goBackend);
 const customGoGoogle = () =>
-	model("google-generative-ai", "team-go", "gemini-2.5-flash", "https://team-go.example/v1beta", "opencode-go");
+	model("google-generative-ai", "team-go", "gemini-2.5-flash", "https://team-go.example/v1beta", goBackend);
 const customZenMuse = () =>
-	model("openai-responses", "team-zen", "muse-spark-1.3", "https://team-zen.example/v1", "opencode-zen");
+	model("openai-responses", "team-zen", "muse-spark-1.3", "https://team-zen.example/v1", {
+		providerType: "opencode-zen",
+	});
 
 type SetupOptions = Omit<OpenAIRequestSetupOptions, "apiKey" | "messages">;
 
@@ -433,13 +437,19 @@ describe("generic x-session-id fallback", () => {
 		expect(headers["x-session-id"]).toBeUndefined();
 	});
 
-	it("leaves a host's declared session header to its own value and gating", () => {
-		// Morph routes on `x-session-id` itself, carrying the retention-gated cache key.
-		const morph = proxy("openai-completions", "https://api.morphllm.com/v1");
-		expect(setupHeaders(morph, { sessionId: "conversation", promptCacheSessionId: "cache-1" })["x-session-id"]).toBe(
-			"cache-1",
-		);
-		expect(setupHeaders(morph, { sessionId: "conversation" })["x-session-id"]).toBeUndefined();
+	it("yields to a header declared in models.yml compat, which carries the retention-gated cache key", async () => {
+		// fal apps route by `X-Fal-Runner-Hint`; the name lives only in the user's models.yml.
+		const fal = model("openai-completions", "fal", "proxy-model", "https://fal.run/owner/app/v1", {
+			compat: { promptCacheSessionHeader: "x-fal-runner-hint" },
+		});
+		const [cached, uncached] = await wireHeaders(fal, [
+			{ sessionId: "conversation" },
+			{ sessionId: "conversation", cacheRetention: "none" },
+		]);
+		expect(cached.get("x-fal-runner-hint")).toBe("conversation");
+		expect(cached.get("x-session-id")).toBeNull();
+		expect(uncached.get("x-fal-runner-hint")).toBeNull();
+		expect(uncached.get("x-session-id")).toBeNull();
 	});
 
 	it("sends x-session-id beside the Claude header to third-party Anthropic hosts, not to Anthropic", () => {
