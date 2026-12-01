@@ -22,12 +22,12 @@ jobs:
           - os: ubuntu-22.04
             target: linux-x64
             binary: omp-linux-x64
-            native_targets: linux-x64-baseline linux-x64-modern
+            native_targets: linux-x64
 
           - os: macos-15-intel
             target: darwin-x64
             binary: omp-darwin-x64
-            native_targets: darwin-x64-baseline
+            native_targets: darwin-x64
 
     runs-on: ${{ matrix.os }}
 
