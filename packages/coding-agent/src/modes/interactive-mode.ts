@@ -417,6 +417,7 @@ import { followTerminal, getThemeLoadError, onThemeChange, setSymbolPreset } fro
 import {
 	type Accessor,
 	batch,
+	computed,
 	createRoot,
 	effect,
 	type JSXNode,
@@ -1770,9 +1771,12 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.hud.deferred.maxRows.set(deferredMaxRows(rows));
 			});
 		});
-		// A chip appearing or leaving changes the terminal attachment band's height: re-reserve the editor's rows.
+		// A chip appearing or leaving changes the terminal attachment band's height: re-reserve the
+		// editor's rows. `chipsBandRows()` reads the draft text, so a `computed` guards the effect:
+		// it re-evaluates per keystroke but only re-fires the effect when the row count changes.
+		const chipsBandRows = computed(() => this.composer.chipsBandRows());
 		this.#effect(() => {
-			this.composer.chipsBandRows();
+			chipsBandRows();
 			untrack(() => this.#syncEditorMaxHeight());
 		});
 		try {
