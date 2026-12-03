@@ -8,11 +8,13 @@
 
 ### Added
 
+- SDK `allowRestrictedExtensionTools: true` lets a `restrictToolNames` session (and its restricted subagents) admit tools registered by its bound extensions, including same-name overrides such as a sandboxed `bash`; they start active only when named in `toolNames` ([#20291](https://github.com/can1357/oh-my-pi/issues/20291))
 - A remappable redo shortcut (`tui.editor.redo`, default `Ctrl+^`) for the prompt editor when Vim mode is off ([#20587](https://github.com/can1357/oh-my-pi/issues/20587), [#20712](https://github.com/can1357/oh-my-pi/pull/20712) by [@softsock](https://github.com/softsock))
 - Each file a bash run or eval cell changes outside the edit tools (`sed -i`, redirections, the programs it runs, a JS cell's `node:fs`/`Bun.write` writes, eval's `sh()`/`write()`) now follows the call in the transcript as its own Edit or Write card
 - What the programs the agent runs write is now recorded as the agent's edits, so `/commit` and `commit.draft()` preselect it instead of listing it as Unrecorded: on Linux any program (`sed`, `rustfmt`, `cargo fix`, …), elsewhere Python, Node and Bun, under bash, `sh()` and in eval cells
 - `providers.openaiExternalWebAccess: false` limits OpenAI API web search to OpenAI's cached index with no live page fetches; healthcare models then search only their clinical index
 - MCP form elicitation labels an enum's choices with the `enumNames` a server pairs with its `enum` ("Allow once" instead of `ALLOW_ONCE`), and draws a server's Markdown `message` as emphasis and code instead of showing its `**` and backticks ([#21195](https://github.com/can1357/oh-my-pi/pull/21195) by [@akainth015](https://github.com/akainth015))
+- Local dictation model `local/gigaam-multilingual-v2` (GigaAM Multilingual v2): 21 languages including Russian, Kazakh, Uzbek and Tatar, with punctuated output ([#21425](https://github.com/can1357/oh-my-pi/pull/21425) by [@CherkaSSH](https://github.com/CherkaSSH))
 - `/resume` rows show the `provider/model` of a session's last reply when it is available, and the search finds sessions by it ([#20513](https://github.com/can1357/oh-my-pi/pull/20513) by [@thekitaev](https://github.com/thekitaev))
 - Native frontends show a send icon on a queued steering message and a clock icon on one waiting for the turn to yield, instead of the same arrow for both ([#21442](https://github.com/can1357/oh-my-pi/pull/21442) by [@Xytronix](https://github.com/Xytronix))
 
@@ -20,6 +22,9 @@
 
 - Tern sessions show Nerd Font symbols again instead of falling back to the `symbolPreset` setting once startup finishes
 - Glyph Protocol terminals (rio) switch to Nerd Font symbols again when the icon handshake finishes after startup
+- A hashline edit rejected for a stale tag now shows the anchored lines where they sit in the current file, naming moved lines (`20→25`) and lines another writer changed or removed along with the nearest current rows. Under the new tag, an edit at an old number that now holds a different line is refused instead of overwriting it, while an edit at a moved line's new number, or at a line rewritten in place, is accepted ([#17874](https://github.com/can1357/oh-my-pi/issues/17874))
+- Local multilingual Whisper dictation with an empty `stt.language` now detects the spoken language instead of silently transcribing as English ([#17409](https://github.com/can1357/oh-my-pi/issues/17409))
+- Sessions no longer open or create `skill-descriptions.db` at startup; the routing-hint cache opens only when an MCP eval namespace first needs a hint ([#13291](https://github.com/can1357/oh-my-pi/issues/13291))
 - "Approve and compact context" on a plan session too small to compact now executes on the selected (or pre-plan) model instead of staying on the plan model; `/compact` and the model picker's compact-first switch report "Nothing to compact" as a warning instead of "Compaction failed" ([#21409](https://github.com/can1357/oh-my-pi/issues/21409))
 - `omp models` / `omp models find` no longer run `!command` API keys or headers from models.yml while listing; only `omp models refresh` runs them ([#21217](https://github.com/can1357/oh-my-pi/pull/21217) by [@dev-dami](https://github.com/dev-dami))
 - A mounted tool command's output over the artifact spill threshold now reaches a pipe or redirect whole (`tool > out.json`, `tool | jq`), instead of the shortened display view with an elision marker and artifact notice ([#21396](https://github.com/can1357/oh-my-pi/issues/21396))
