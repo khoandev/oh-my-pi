@@ -166,10 +166,19 @@ describe("AuthStorage OAuth refresh race", () => {
 	test.each(PEER_ROTATIONS)("disables a rejected login only without a peer rotation: %s", async rotation => {
 		const [credentialId] = await seedAs("anthropic", expired("stale-access", "stale-refresh"));
 		// Like Anthropic, only the stale refresh token is rejected: rotation invalidates it on use.
-		vi.spyOn(oauthUtils, "getOAuthApiKey").mockImplementation(async (id, creds) => {
-			const credential = creds[id];
-			if (credential?.refresh === "stale-refresh") throw new Error(INVALID_GRANT);
-			return { newCredentials: credential!, apiKey: credential!.access };
+		// AuthStorage owns the refresh through the registered provider (not `getOAuthApiKey`),
+		// so the stored anthropic login is refreshed by this single-use-token stand-in.
+		oauthUtils.registerOAuthProvider({
+			id: "anthropic",
+			name: "anthropic",
+			sourceId: SOURCE_ID,
+			async login() {
+				return { access: "unused", refresh: "unused", expires: 0 };
+			},
+			async refreshToken(current) {
+				if (current.refresh === "stale-refresh") throw new Error(INVALID_GRANT);
+				return { ...current, expires: Date.now() + HOUR };
+			},
 		});
 		const originalTryDisable = store.tryDisableAuthCredentialIfMatches.bind(store);
 		const tryDisableSpy = vi

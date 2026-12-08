@@ -30,6 +30,7 @@ export const streamGoogle: StreamFunction<"google-generative-ai"> = (
 
 	return streamGoogleGenAI({
 		model,
+		context,
 		options,
 		api: "google-generative-ai",
 		prepare: (): GoogleGenAIRequestPlan => {

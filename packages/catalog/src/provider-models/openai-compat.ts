@@ -57,6 +57,7 @@ import { CLOUDFLARE_AI_GATEWAY_COMPAT_BASE_URL } from "../wire/cloudflare-ai-gat
 import { coreWeaveProjectHeaders } from "../wire/coreweave";
 import {
 	OPENCODE_CLIENT_NAME,
+	OPENCODE_PUBLIC_KEY,
 	OPENCODE_USER_AGENT,
 	openCodeSessionHeaders,
 	toOpenCodeSessionToken,
@@ -2091,8 +2092,14 @@ export function mistralModelManagerOptions(config?: ProviderConfig): ModelManage
 		},
 	});
 }
-const OPENCODE_ZEN_BASE_PATH = "https://opencode.ai/zen";
+/** OpenCode Console (formerly Zen) pay-as-you-go gateway; the legacy `/zen` path is superseded. */
+const OPENCODE_ZEN_BASE_PATH = "https://opencode.ai/inference";
 const OPENCODE_ZEN_GOOGLE_BASE_URL = "https://opencode.ai/inference/google/v1beta";
+
+/** Console's System One endpoint under an OpenCode base path (`/inference` → `/inference/systemone`). */
+function openCodeSystemOneBaseUrl(basePath: string): string {
+	return `${basePath}/systemone`;
+}
 
 function withoutV1Suffix(url: string): string {
 	return url.endsWith("/v1") ? url.slice(0, -3) : url;
@@ -2128,6 +2135,11 @@ function openCodeModelManagerOptions(
 ): ModelManagerOptions<Api> {
 	const apiKey = config?.apiKey;
 	const defaultBasePath = withoutV1Suffix(getDefaultModelDiscoveryBaseUrl(providerId)!);
+	// The roster allow-list (`include-models` in the provider rules) is a
+	// statement about the keyless free tier: `Bearer public` cannot call the
+	// paid SKUs, so the anonymous picker lists only what it can run. A real
+	// account key may hold paid entitlements, so its roster stays complete.
+	const publicRosterOnly = !apiKey || apiKey === OPENCODE_PUBLIC_KEY;
 	const basePath = withoutV1Suffix(normalizeAnthropicBaseUrl(config?.baseUrl, defaultBasePath));
 	const discoveryBaseUrl = openCodeBaseUrlForApi("openai-completions", basePath);
 	const references = createBundledReferenceMap<Api>(providerId);
@@ -2172,7 +2184,7 @@ function openCodeModelManagerOptions(
 				if (!isRecord(payload)) return [];
 				return mapModelsDevToModels(payload, OPENCODE_MODELS_DEV_DESCRIPTORS)
 					.filter(model => model.provider === providerId)
-					.filter(model => isIncludedModel(providerId, model.id))
+					.filter(model => !publicRosterOnly || isIncludedModel(providerId, model.id))
 					.map(model => {
 						const api = resolveApi(model.id, "openai-completions");
 						return { ...model, api, baseUrl: openCodeBaseUrlForApi(api, basePath) };
@@ -2204,7 +2216,7 @@ function openCodeModelManagerOptions(
 								...defaults,
 								name,
 								api: "typesafe",
-								baseUrl: basePath,
+								baseUrl: openCodeSystemOneBaseUrl(basePath),
 								kind: "judge",
 								reasoning: false,
 								supportsTools: false,
@@ -2241,15 +2253,13 @@ function openCodeModelManagerOptions(
 				});
 				if (!discovered) return null;
 				// Seeds follow a configured base URL; Go's Jev row keeps its System One endpoint.
+				const defaultSystemOne = openCodeSystemOneBaseUrl(defaultBasePath);
 				const seeds = seedModels(providerId).map(seed =>
-					seed.baseUrl === defaultBasePath ? { ...seed, baseUrl: basePath } : seed,
+					seed.baseUrl === defaultSystemOne ? { ...seed, baseUrl: openCodeSystemOneBaseUrl(basePath) } : seed,
 				);
 				const seedIds = new Set(seeds.map(seed => seed.id));
-				// The roster allow-list (`include-models` in the provider rules)
-				// decides what the picker may offer; the gateway's paid SKUs are not
-				// callable with the free-tier credential, so they stay out.
-				return [...discovered.filter(model => !seedIds.has(model.id)), ...seeds].filter(model =>
-					isIncludedModel(providerId, model.id),
+				return [...discovered.filter(model => !seedIds.has(model.id)), ...seeds].filter(
+					model => !publicRosterOnly || isIncludedModel(providerId, model.id),
 				);
 			},
 		}),
@@ -3987,20 +3997,23 @@ function mapLiteLLMRichEntry<TApi extends Api>(
 		? supportedOpenAIParams.some(param => ["tools", "tool_choice", "functions", "function_call"].includes(param))
 		: undefined;
 	const supportsTools = reportedFunctionCalling ?? reportedToolParams ?? reference?.supportsTools;
-	// Only provider-independent effort hints come from the reference: it resolves against the global
-	// catalog, so a colliding proxy alias must not inherit another provider's transport compat (#9938).
+	// Only effort hints come from the reference: it resolves against the global catalog, so a
+	// colliding proxy alias must not inherit another provider's transport compat (#9938). The effort
+	// map travels with the inherited ladder; whether `reasoning_effort` is sent at all is a host
+	// contract, so only a same-provider reference lends that.
 	const referenceCompat = reference?.compat as OpenAICompat | undefined;
+	const sameProviderCompat = reference?.provider === options.provider ? referenceCompat : undefined;
 	const compat: OpenAICompat = {
 		supportsStore: false,
 		supportsDeveloperRole: false,
 		...(supportedOpenAIParams !== undefined
 			? { supportsReasoningEffort: supportedOpenAIParams.includes("reasoning_effort") }
-			: referenceCompat?.supportsReasoningEffort !== undefined
-				? { supportsReasoningEffort: referenceCompat.supportsReasoningEffort }
+			: sameProviderCompat?.supportsReasoningEffort !== undefined
+				? { supportsReasoningEffort: sameProviderCompat.supportsReasoningEffort }
 				: {}),
 		...(referenceCompat?.reasoningEffortMap ? { reasoningEffortMap: referenceCompat.reasoningEffortMap } : {}),
-		...(referenceCompat?.omitReasoningEffort !== undefined
-			? { omitReasoningEffort: referenceCompat.omitReasoningEffort }
+		...(sameProviderCompat?.omitReasoningEffort !== undefined
+			? { omitReasoningEffort: sameProviderCompat.omitReasoningEffort }
 			: {}),
 		// The deployment's own vision declaration outranks id-keyed text-only class guards (#11982).
 		...(supportsVision === true ? { stripImageInput: false } : {}),
@@ -5096,9 +5109,9 @@ function openCodeModelsDevDescriptor(
 
 const OPENCODE_GO_BASE_PATH = "https://opencode.ai/inference/go";
 
-/** OpenCode Go endpoint for one request API; the generator re-bases retained rows with it. */
-export function openCodeGoBaseUrlForApi(api: Api): string {
-	return openCodeBaseUrlForApi(api, OPENCODE_GO_BASE_PATH);
+/** OpenCode Go or Console endpoint for one request API; the generator re-bases retained rows with it. */
+export function openCodeProviderBaseUrlForApi(providerId: "opencode-go" | "opencode-zen", api: Api): string {
+	return openCodeBaseUrlForApi(api, providerId === "opencode-go" ? OPENCODE_GO_BASE_PATH : OPENCODE_ZEN_BASE_PATH);
 }
 
 const COPILOT_BASE_URL = "https://api.githubcopilot.com";

@@ -564,6 +564,7 @@ function detectOpenAICompat(
 		requiresToolResultName: isMistral,
 		requiresAssistantAfterToolResult: isMistral,
 		foldUserAfterToolResult: false,
+		wrapToolResultJson: false,
 		splitToolCalls: false,
 		requiresThinkingAsText: isMistral,
 		requiresMistralToolIds: isMistral,
@@ -635,7 +636,8 @@ function detectOpenAICompat(
 		zaiReasoningEffortDialect: false,
 		clampOutputToModelMax: d.isLocalOpenAICompatBackend,
 		stripImageInput: false,
-		requiresOpenCodeEnvironment: false,
+		// Present as a key so models.yml `compat` can set it; unset unless a rule assigns it.
+		requiresOpenCodeEnvironment: undefined,
 		rejectRootObjectUnion: false,
 		retryWithoutStrictOnGrammarError: false,
 		supportsPromptCacheKey: false,
@@ -792,7 +794,8 @@ function resolveOpenAIResponsesPolicy(
 		uncachedInstructions: false,
 		requiresReasoningOffJuiceInstruction: false,
 		stripImageInput: false,
-		requiresOpenCodeEnvironment: false,
+		// Present as a key so models.yml `compat` can set it; unset unless a rule assigns it.
+		requiresOpenCodeEnvironment: undefined,
 		reasoningEffortMap: {},
 		supportsReasoningParams: true,
 		supportsSamplingParams: true,
@@ -824,6 +827,7 @@ function resolveOpenAIResponsesPolicy(
 		requiresToolResultName: false,
 		requiresAssistantAfterToolResult: false,
 		foldUserAfterToolResult: false,
+		wrapToolResultJson: false,
 		splitToolCalls: false,
 		requiresAssistantContentForToolCalls: facts.is("kimi"),
 		openRouterRouting: undefined,
@@ -969,7 +973,8 @@ function resolveAnthropicPolicy(
 		escapeBuiltinToolNames: false,
 		injectClaudeCodeInstruction: true,
 		stripImageInput: false,
-		requiresOpenCodeEnvironment: false,
+		// Present as a key so models.yml `compat` can set it; unset unless a rule assigns it.
+		requiresOpenCodeEnvironment: undefined,
 		// Unset means "canonical Anthropic image contract"; the request builder
 		// owns those numbers. The keys must exist for a KDL rule or a
 		// user-authored `compat` block to override them.
@@ -985,6 +990,11 @@ function resolveAnthropicPolicy(
 	};
 	applyWireAxes(compat, axes.wire, "anthropic-messages");
 	applyCompatOverrides(compat, spec.compat);
+	// A signing endpoint declared in models.yml refuses unsigned thinking like a detected one, unless the same
+	// block sets the replay explicitly.
+	if (spec.compat?.signingEndpoint && spec.compat.replayUnsignedThinking === undefined) {
+		compat.replayUnsignedThinking = false;
+	}
 	return compat;
 }
 
@@ -997,6 +1007,7 @@ function resolveBedrockPolicy(spec: ModelSpec<"bedrock-converse-stream">, axes: 
 		promptCacheMode: "none",
 		supportsServerCompaction: false,
 		supportsLongPromptCacheRetention: false,
+		supportsReasoningSummary: false,
 		promptCacheMinimumTokens: 0,
 		promptCacheMaximumCheckpoints: 0,
 		supportsForcedToolChoice: true,

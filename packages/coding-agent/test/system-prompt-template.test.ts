@@ -29,7 +29,7 @@ interface DiscoveryPaths {
 
 /** Runs `fn` with HOME, the user config dir, and a project dir isolated under a temp root. */
 async function withDiscoveryHome<T>(fn: (paths: DiscoveryPaths) => Promise<T>): Promise<T> {
-	using tempDir = TempDir.createSync("@omp-system-prompt-template-discovery-");
+	using tempDir = TempDir.createSync("omp-system-prompt-template-discovery-");
 	const home = tempDir.join("home");
 	const homedirSpy = spyOn(os, "homedir").mockReturnValue(home);
 	// HOME alone does not relocate the agent dir: `refreshDirsFromEnv` still honours
@@ -181,7 +181,7 @@ describe("system prompt templates", () => {
 	});
 
 	it("uses the current eager-task flags to select the rendered branch", async () => {
-		using tempDir = TempDir.createSync("@omp-system-prompt-template-branches-");
+		using tempDir = TempDir.createSync("omp-system-prompt-template-branches-");
 		const branch = async (flags: Partial<BuildSystemPromptOptions>) =>
 			(await render(tempDir.path(), { systemPromptTemplate: eagerTasksTemplate, ...flags })).text.match(
 				/TASK_BRANCH=\w+/g,
@@ -193,7 +193,7 @@ describe("system prompt templates", () => {
 	});
 
 	it("refreshes live tools and command docs while retaining the footer and prelude guidance", async () => {
-		using tempDir = TempDir.createSync("@omp-system-prompt-template-live-");
+		using tempDir = TempDir.createSync("omp-system-prompt-template-live-");
 		const live = (tool: string, command: string, summary: string, docs: string) =>
 			render(tempDir.path(), {
 				systemPromptTemplate: liveDataTemplate,
@@ -222,7 +222,7 @@ describe("system prompt templates", () => {
 	});
 
 	it("claims the tool command catalog when a template renders the docs", async () => {
-		using tempDir = TempDir.createSync("@omp-system-prompt-template-tool-command-");
+		using tempDir = TempDir.createSync("omp-system-prompt-template-tool-command-");
 		const result = await render(tempDir.path(), {
 			systemPromptTemplate: "commands:\n{{toolCommandDocs}}\nrun fetch as a command",
 			mountedCommands: [{ name: "fetch", summary: "fetches a source" }],
@@ -233,7 +233,7 @@ describe("system prompt templates", () => {
 	});
 
 	it("never expands template syntax in inserted data or a literal custom prompt", async () => {
-		using tempDir = TempDir.createSync("@omp-system-prompt-template-literal-");
+		using tempDir = TempDir.createSync("omp-system-prompt-template-literal-");
 		const inserted = "literal data {{eagerTasks}}";
 		const templated = await render(tempDir.path(), {
 			systemPromptTemplate: literalDataTemplate,
@@ -261,7 +261,7 @@ describe("system prompt templates", () => {
 		{ options: { systemPromptTemplate: "" }, error: "System prompt template must not be empty" },
 		{ options: { systemPromptTemplate: " \n\t" }, error: "System prompt template must not be empty" },
 	])("rejects an explicit template: $error", async ({ options, error }) => {
-		using tempDir = TempDir.createSync("@omp-system-prompt-template-invalid-");
+		using tempDir = TempDir.createSync("omp-system-prompt-template-invalid-");
 		await expect(render(tempDir.path(), options)).rejects.toThrow(error);
 	});
 });
@@ -330,7 +330,7 @@ describe("per-model system prompt template", () => {
 
 describe("systemPromptTemplates config validation", () => {
 	async function loadConfig(systemPromptTemplates: Record<string, unknown>): Promise<Settings> {
-		using tempDir = TempDir.createSync("@omp-system-prompt-templates-config-");
+		using tempDir = TempDir.createSync("omp-system-prompt-templates-config-");
 		const agentDir = tempDir.join("agent");
 		await Bun.write(path.join(agentDir, "config.yml"), YAML.stringify({ systemPromptTemplates }));
 		const state = beginSettingsTest();

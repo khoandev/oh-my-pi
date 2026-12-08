@@ -39,7 +39,7 @@ describe("session-maintenance V2 compaction cache-key provenance", () => {
 	let requests: Array<{ url: string; sessionHeader: string | null; promptCacheKey?: string }>;
 
 	beforeEach(async () => {
-		tempDir = TempDir.createSync("@pi-compaction-provenance-");
+		tempDir = TempDir.createSync("pi-compaction-provenance-");
 		// Go model opted into task-sibling prompt-cache affinity, with V2 streaming compaction.
 		goModel = {
 			...getTestModel(
@@ -135,7 +135,7 @@ describe("session-maintenance V2 compaction cache-key provenance", () => {
 		if (family) await session.sessionManager.setTaskPromptCacheKey(FAMILY_CACHE_KEY);
 		await compactVia(mode);
 		// Without a family key the raw child id stays on the header while the body keeps its normalized id.
-		if (family) expectWire(toOpenCodeSessionToken(FAMILY_CACHE_KEY), FAMILY_WIRE_KEY);
+		if (family) expectWire(toOpenCodeSessionToken(FAMILY_WIRE_KEY), FAMILY_WIRE_KEY);
 		else expectWire(toOpenCodeSessionToken(RAW_SESSION_ID), RAW_WIRE_KEY);
 	});
 
@@ -148,6 +148,8 @@ describe("session-maintenance V2 compaction cache-key provenance", () => {
 		await session.sessionManager.setTaskPromptCacheKey(FAMILY_CACHE_KEY);
 		expect(session.getPromptCacheKeyForModel(goModel)).toBeUndefined();
 		await compactVia("manual");
-		expectWire(toOpenCodeSessionToken(FAMILY_CACHE_KEY), FAMILY_WIRE_KEY);
+		// The Go affinity lane rides the normalized wire key, so the minted
+		// header token derives from it.
+		expectWire(toOpenCodeSessionToken(FAMILY_WIRE_KEY), FAMILY_WIRE_KEY);
 	});
 });

@@ -263,7 +263,7 @@ describe("runSubprocess task.agentPrewalkAuto", () => {
 	let authStorage: AuthStorage | undefined;
 
 	beforeAll(() => {
-		tempDir = TempDir.createSync("@pi-subagent-prewalk-auto-");
+		tempDir = TempDir.createSync("pi-subagent-prewalk-auto-");
 	});
 	afterEach(() => {
 		authStorage?.close();
@@ -347,6 +347,14 @@ describe("runSubprocess task.agentPrewalkAuto", () => {
 			...(options.noJudge ? { "models.noJudge": true } : {}),
 		});
 		const fake = yieldingSession(["read", "todo", "yield"]);
+		const modelRegistry = new ModelRegistry(authStorage, path.join(tempDir.path(), "models.yml"));
+		// The keyless OpenCode Zen free roster is available with no credential, so its
+		// free native judge stands in where a test expects none. Scope availability to
+		// the credentials set above, matching the comment on `credentialed`.
+		const available = modelRegistry.getAvailable.bind(modelRegistry);
+		vi.spyOn(modelRegistry, "getAvailable").mockImplementation(kind =>
+			available(kind).filter(model => credentialed.includes(model.providerType ?? model.provider)),
+		);
 		// `description` suppresses the tiny-model label pass, which would issue a request this stub refuses.
 		return spawnWith(
 			{
@@ -355,7 +363,7 @@ describe("runSubprocess task.agentPrewalkAuto", () => {
 				assignment: ASSIGNMENT,
 				description: "test",
 				settings,
-				modelRegistry: new ModelRegistry(authStorage, path.join(tempDir.path(), "models.yml")),
+				modelRegistry,
 				restrictToolNames: options.restrictToolNames,
 				agent: { ...taskAgent, model: [options.openRouter ? "openrouter/anthropic/claude-sonnet-4.6" : P] },
 			},
