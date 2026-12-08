@@ -137,6 +137,7 @@ import {
 	type AnthropicStreamEvent,
 	type RawMessagePingEvent,
 	type RawMessageStreamEvent,
+	RESUMPTION_BETA,
 	THINKING_BINDING_CONTROLS_BETA,
 	THINKING_DISPLAY_UPDATES_BETA,
 	type ThinkingDisplay,
@@ -198,6 +199,7 @@ import {
 	midConversationToolChangesBeta,
 	midConversationOutputConfigBeta,
 	contextManagementBeta,
+	cacheDiagnosisBeta,
 	structuredOutputsBeta,
 	fallbackCreditBeta,
 	promptCachingScopeBeta,
@@ -216,6 +218,7 @@ import {
 	messageThreadsBeta,
 	advancedToolUseBeta,
 	cacheTouchBetas,
+	rejectedAnthropicBetas,
 } from "./anthropic-headers";
 import {
 	CACHE_KEEPALIVE_HEADER,
@@ -263,29 +266,26 @@ export { resolvesToOfficialAnthropicEndpoint, supportsAnthropicCompaction, suppo
 const FALLBACK_CREDIT_TTL_MS = 5 * 60 * 1000;
 
 /** Betas that govern breakpoint `ttl`/`scope`: a body without them advertises neither. */
-const promptCacheBetas: Record<string, true> = {
-	[extendedCacheTtlBeta]: true,
-	[promptCachingScopeBeta]: true,
-};
+const promptCacheBetas: ReadonlySet<string> = new Set([extendedCacheTtlBeta, promptCachingScopeBeta]);
 
 /** Betas gating the pre-release fields the `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` kill switch removes. */
-const killSwitchBetas: Record<string, true> = {
-	[THINKING_BINDING_CONTROLS_BETA]: true,
-	[contextManagementBeta]: true,
-	[COMPACTION_BETA]: true,
-	[LEGACY_COMPACTION_BETA]: true,
-	[structuredOutputsBeta]: true,
-	[taskBudgetBeta]: true,
-	[midConversationToolChangesBeta]: true,
-};
+const killSwitchBetas: ReadonlySet<string> = new Set([
+	THINKING_BINDING_CONTROLS_BETA,
+	contextManagementBeta,
+	COMPACTION_BETA,
+	LEGACY_COMPACTION_BETA,
+	structuredOutputsBeta,
+	taskBudgetBeta,
+	midConversationToolChangesBeta,
+]);
 
 /** Remove the `dropped` betas from every `anthropic-beta` entry (any casing); the input when unchanged. */
-function stripHeaderBetas(headers: Record<string, string>, dropped: Record<string, true>): Record<string, string> {
+function stripHeaderBetas(headers: Record<string, string>, dropped: ReadonlySet<string>): Record<string, string> {
 	let stripped: Record<string, string> | undefined;
 	for (const key in headers) {
 		if (key.toLowerCase() !== "anthropic-beta") continue;
 		const betas = normalizeExtraBetas(headers[key]);
-		const kept = betas.filter(beta => dropped[beta] !== true);
+		const kept = betas.filter(beta => !dropped.has(beta));
 		if (kept.length === betas.length) continue;
 		stripped ??= { ...headers };
 		if (kept.length === 0) delete stripped[key];
@@ -347,6 +347,8 @@ type AnthropicProviderSessionState = ProviderSessionState & { [K in (typeof LEAR
 	reportedPrefixDroppedThinking: Set<string>;
 	/** Account-scoped message-thread chains per routing session. */
 	threads: AnthropicThreadChains;
+	/** `anthropic-beta` values the endpoint refused for this credential: withheld from every request. */
+	rejectedBetas: Set<string>;
 };
 
 function createAnthropicProviderSessionState(): AnthropicProviderSessionState {
@@ -355,6 +357,7 @@ function createAnthropicProviderSessionState(): AnthropicProviderSessionState {
 		prefixDroppedThinkingBlocks: new Set(),
 		reportedPrefixDroppedThinking: new Set(),
 		threads: new Map(),
+		rejectedBetas: new Set(),
 		releaseSession: sessionId => {
 			state.threads.delete(sessionId);
 			stopClaudeCacheKeepalive(sessionId);
@@ -364,6 +367,7 @@ function createAnthropicProviderSessionState(): AnthropicProviderSessionState {
 			state.prefixDroppedThinkingBlocks.clear();
 			state.reportedPrefixDroppedThinking.clear();
 			state.threads.clear();
+			state.rejectedBetas.clear();
 		},
 	} as AnthropicProviderSessionState;
 	for (const flag of LEARNED_FLAGS) state[flag] = false;
@@ -426,6 +430,7 @@ function getAnthropicProviderSessionState(
 		existing.cacheControlUnsupported ??= false;
 		existing.cacheControlOptionsUnsupported ??= false;
 		existing.threads ??= new Map();
+		existing.rejectedBetas ??= new Set();
 	} else {
 		store.set(key, state);
 	}
@@ -667,6 +672,8 @@ export type AnthropicClientOptionsArgs = {
 	extendedCacheTtl?: boolean;
 	/** Claude Code request attribution for the OAuth profile's headers. */
 	claudeCodeTurn?: ClaudeCodeTurn;
+	/** Betas the endpoint refused (see {@link rejectedAnthropicBetas}): stripped from every `anthropic-beta` header. */
+	rejectedBetas?: ReadonlySet<string>;
 	/** The reply opts into resumption tokens (OAuth profile beta). */
 	resumption?: boolean;
 	/** The request advertises the cache-keepalive beta (OAuth profile). */
@@ -1610,6 +1617,8 @@ const streamAnthropicOnce = (
 			// Agent-loop OAuth replies to the first-party API opt into resumption tokens.
 			let replyResumption = false;
 			let resumptionRejected = providerSessionState?.resumptionDisabled ?? false;
+			// Betas the endpoint named as unexpected; the session keeps them withheld.
+			const rejectedBetas = providerSessionState?.rejectedBetas ?? new Set<string>();
 			// A continuation answered: the reply is not one stored thread message.
 			let resumedReply = false;
 			// The request advertised the cache-keepalive beta.
@@ -1619,7 +1628,7 @@ const streamAnthropicOnce = (
 				if (options?.client && !transport) return { client: options.client, isOAuthToken: false };
 				let extraBetas = normalizeExtraBetas(options?.betas);
 				if (dropCacheControl || dropCacheControlOptions) {
-					extraBetas = extraBetas.filter(beta => promptCacheBetas[beta] !== true);
+					extraBetas = extraBetas.filter(beta => !promptCacheBetas.has(beta));
 				}
 				const add = (beta: string): void => {
 					if (!extraBetas.includes(beta)) extraBetas.push(beta);
@@ -1691,7 +1700,7 @@ const streamAnthropicOnce = (
 					}
 				}
 				// Caller betas and a frozen redemption's beta list bypass compat.
-				if (killSwitchActive) extraBetas = extraBetas.filter(beta => killSwitchBetas[beta] !== true);
+				if (killSwitchActive) extraBetas = extraBetas.filter(beta => !killSwitchBetas.has(beta));
 
 				requestExtraBetas = extraBetas;
 				if (transport) return { client: transport.createClient(() => transportPayload), isOAuthToken: false };
@@ -1704,6 +1713,7 @@ const streamAnthropicOnce = (
 				replyResumption =
 					claudeCodeTurn?.requestClass === "main" &&
 					!resumptionRejected &&
+					!rejectedBetas.has(RESUMPTION_BETA) &&
 					!options?.prewarm &&
 					!options?.fallbackCreditRedemption &&
 					isOfficialAnthropicApiUrl(baseUrl);
@@ -1747,6 +1757,7 @@ const streamAnthropicOnce = (
 					parentSessionId: options?.parentSessionId,
 					disableStrictTools,
 					dropPromptCacheBetas: dropCacheControl || dropCacheControlOptions,
+					rejectedBetas,
 				};
 				sentClaudeCodeVersion = getClaudeCodeVersion();
 				const created = createClient(model, clientArgs);
@@ -1827,6 +1838,8 @@ const streamAnthropicOnce = (
 					for (const tool of nextParams.tools ?? []) delete tool.strict;
 				}
 				if (dropFastMode) delete nextParams.speed;
+				// `diagnostics` rides with its beta.
+				if (rejectedBetas.has(cacheDiagnosisBeta)) delete nextParams.diagnostics;
 				// An assistant prefill already continues a reply; Claude Code opts those out.
 				if (
 					replyResumption &&
@@ -2097,10 +2110,7 @@ const streamAnthropicOnce = (
 						.split(",")
 						.map(b => b.trim())
 						.filter(
-							b =>
-								b &&
-								!b.startsWith("server-side-fallback-") &&
-								(!killSwitchActive || killSwitchBetas[b] !== true),
+							b => b && !b.startsWith("server-side-fallback-") && (!killSwitchActive || !killSwitchBetas.has(b)),
 						);
 					if (!rawBetas.some(beta => beta.startsWith("fallback-credit-"))) rawBetas.push(fallbackCreditBeta);
 					perRequestHeaders = { ...perRequestHeaders, "anthropic-beta": rawBetas.join(",") };
@@ -2139,7 +2149,9 @@ const streamAnthropicOnce = (
 				const threadRequest = threadTurn?.plan(params, sentBetaHeader);
 				const wireParams = threadRequest?.body ?? params;
 				if (threadTurn && rawRequestDump) rawRequestDump.body = wireParams;
-				const requestHeaders = threadRequest ? withBeta(messageThreadsBeta) : perRequestHeaders;
+				let requestHeaders = threadRequest ? withBeta(messageThreadsBeta) : perRequestHeaders;
+				// Per-request betas follow body fields; a refused one stays withheld regardless.
+				if (requestHeaders) requestHeaders = stripHeaderBetas(requestHeaders, rejectedBetas);
 				const requestOptions = {
 					...createSdkStreamRequestOptions(requestSignal, requestTimeoutMs),
 					// The provider loop owns retries.
@@ -2817,6 +2829,19 @@ const streamAnthropicOnce = (
 						await replay("forfeit");
 						continue;
 					}
+					const refusedBetas = beforeContent
+						? rejectedAnthropicBetas(streamFailure).filter(beta => !rejectedBetas.has(beta))
+						: [];
+					if (refusedBetas.length > 0) {
+						logger.warn("anthropic: endpoint rejected anthropic-beta values, retrying without them", {
+							...routeLog,
+							betas: refusedBetas,
+						});
+						for (const beta of refusedBetas) rejectedBetas.add(beta);
+						({ client, isOAuthToken } = resolveClient());
+						await replay("fresh", "keepTransformations");
+						continue;
+					}
 					if (replyResumption && beforeContent && isResumptionRejection(streamFailure)) {
 						logger.warn("anthropic: endpoint rejected reply resumption, retrying without it", modelError);
 						if (providerSessionState) providerSessionState.resumptionDisabled = true;
@@ -3050,7 +3075,7 @@ function withholdKillSwitchFields(params: MessageCreateParamsStreaming): void {
 		}
 	}
 	if (params.anthropic_beta) {
-		params.anthropic_beta = params.anthropic_beta.filter(beta => killSwitchBetas[beta] !== true);
+		params.anthropic_beta = params.anthropic_beta.filter(beta => !killSwitchBetas.has(beta));
 	}
 }
 
@@ -3211,6 +3236,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 		sessionId,
 		parentSessionId,
 		dropPromptCacheBetas = false,
+		rejectedBetas,
 		copilotCacheKey,
 		copilotCacheSnapshot,
 	} = args;
@@ -3260,7 +3286,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 		baseURL: baseUrl,
 		maxRetries: 5,
 		maxRetryDelayMs,
-		defaultHeaders,
+		defaultHeaders: rejectedBetas ? stripHeaderBetas(defaultHeaders, rejectedBetas) : defaultHeaders,
 		fetch: resultFetch,
 		fetchOptions,
 	});
