@@ -84,11 +84,16 @@ function makeHarness(
 			markViewIdle() {},
 			retargetView: (target: unknown, runOpen: boolean) => log.retarget.push([target, runOpen]),
 			showAsyncWait: () => counts.asyncWait++,
+			compactionWorkingSpec: () => undefined,
+			clearStaleAutoCompactionSpec() {},
+			watchCompactionRows() {},
 		},
 		statusLine: {
 			setSession: (session: AgentSession, focusedAgentId?: string) => log.setSession.push([session, focusedAgentId]),
 			refresh() {},
 		},
+		hud: { status: { background: { inView: { set() {} } } } },
+		clearWorking: () => false,
 		clearTransientSessionUi: () => counts.clearUi++,
 		renderInitialMessages: async () => {
 			counts.render++;

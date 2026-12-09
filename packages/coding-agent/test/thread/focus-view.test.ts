@@ -143,6 +143,9 @@ function focusHarness(): FocusHarness {
 			runSerialized: (run: () => Promise<void>) => run(),
 			markViewIdle() {},
 			retargetView() {},
+			compactionWorkingSpec: () => undefined,
+			clearStaleAutoCompactionSpec() {},
+			watchCompactionRows() {},
 		},
 		statusLine: {
 			setSession: (session: AgentViewSession) => {
@@ -150,6 +153,8 @@ function focusHarness(): FocusHarness {
 			},
 			refresh() {},
 		},
+		hud: { status: { background: { inView: { set() {} } } } },
+		clearWorking: () => false,
 		clearTransientSessionUi() {},
 		renderInitialMessages: async () => {
 			const view = focus.controller?.target;
