@@ -47,6 +47,8 @@
 - EPUB, PowerPoint, and Excel conversion preserves numeric-looking text and reports malformed XML with the name of the archive member
 - Terminal hyperlinks in pasted text and tool output keep their labels without leaking the hidden URL into session titles or plain-text previews
 - SDK task, Vibe, and extension subagents now save and reopen their transcripts through the parent session’s custom storage, so child history survives a restart along with the parent ([#22327](https://github.com/can1357/oh-my-pi/issues/22327))
+- Prewalk no longer keeps telling the model to continue after read-only turns: the continue nudge fires at most twice per task, so a task that never edits stops instead of looping ([#22247](https://github.com/can1357/oh-my-pi/pull/22247) by [@flyzstu](https://github.com/flyzstu))
+- A reply streamed after an extension's displayed message, a hook message, a file mention or an IRC card now renders below it instead of above it until the turn ends ([#22245](https://github.com/can1357/oh-my-pi/pull/22245) by [@YibaiMeng](https://github.com/YibaiMeng))
 - Daemons that escaped a running background job's tree, such as Chrome's double-forked crashpad handler, are no longer listed as leftovers while that job runs; they are reported once the job ends
 - CPU profiles from `/debug` and `omp debug profile`, and `.cpuprofile` summaries in `read`, show regular expressions as `(regexp)` instead of their source, which could contain secret values from the secrets redaction pattern
 - Eval output no longer splits a printed line around a JSON tree (`print(d, "total")`, `print(a, b)` stay one line of text), values printed by one statement in a loop all show as trees or all as text, and a cell shows more than 16 trees
@@ -59,6 +61,8 @@
 - `tab.screenshot` retries once when the page has not committed a frame right after a navigation, scroll or resize
 - Tool command `--help` now lists map parameters as `<JSON_OBJECT>` flags, and those flags accept a JSON object ([#22307](https://github.com/can1357/oh-my-pi/issues/22307))
 - Python programs run by the bash tool no longer see omp's touch-hook module `_omp_pyhook` in `sys.modules` ([#22309](https://github.com/can1357/oh-my-pi/issues/22309))
+- Fixed `/login` hiding the copyable sign-in URL for grouped providers (Kimi Code Global and friends): the dialog now shows the hyperlinked URL itself instead of the `Open sign-in page` label, and a height-capped dialog shows the whole URL or none of it ([#22303](https://github.com/can1357/oh-my-pi/pull/22303) by [@koeria](https://github.com/koeria))
+- Fixed `git worktree add -b` run through Bash or eval showing a Write card and a `/commit` entry for every checked-out file ([#22291](https://github.com/can1357/oh-my-pi/issues/22291))
 - Fixed `omp spot` staying alive for about 20 seconds after printing when a long input took more than one Spotlight request
 - Pressing Enter on an empty composer again while the interrupt's queued message is being sent no longer cancels it and leaves an extra empty "Interrupted by user" reply
 - The connection line now shows when you open an agent whose request is already waiting or stalled
@@ -76,6 +80,8 @@
 - Fixed `commit` drafts over thousands of changed files keeping gigabytes of file text in memory for the rest of the session: older drafts now expire once the session's drafts hold more than 32M characters of file text (the newest draft always stays)
 - Shell commands can list and search `proc://` and `proc://<id>/streams` ([#22315](https://github.com/can1357/oh-my-pi/pull/22315) by [@alphastorm](https://github.com/alphastorm))
 - Fixed the terminal title's run indicator, OSC 7501 status and OSC 9;4 progress (Tern's busy dot) following the viewed session instead of the program: the main session's runs and auto-compaction now report while a subagent is focused, a subagent counts only for a run of its own you watch, and progress no longer sticks on after the main session finishes or you leave a running subagent
+- Fixed services started with the bash tool's `name` inheriting `.env` values from whichever project's `omp` launched the shared daemon, in every project, until the daemon exited ([#22264](https://github.com/can1357/oh-my-pi/issues/22264))
+- Fixed the daemon ignoring `OMP_DAEMON_IDLE_GRACE_MS` ([#22264](https://github.com/can1357/oh-my-pi/issues/22264))
 - Fixed Cursor native edit writes failing when targeting internal URLs such as `local://` ([#22146](https://github.com/can1357/oh-my-pi/pull/22146) by [@eggpeat](https://github.com/eggpeat))
 - ACP `session/cancel` now emits terminal `failed` `tool_call_update` notifications for open tool calls so client tool cards settle instead of spinning ([#22194](https://github.com/can1357/oh-my-pi/pull/22194) by [@asuffield](https://github.com/asuffield)).
 - Fixed settled speculative compaction indicators and unfocused subagent `time_spent` meters remaining active after work stopped ([#22204](https://github.com/can1357/oh-my-pi/pull/22204) by [@asuffield](https://github.com/asuffield)).
@@ -83,6 +89,7 @@
 - Fixed MCP connection status banners, `/mcp` inline connecting spinners, and add-server wizard health-check timers getting stuck when connections abort, fail during tool refresh, or are cancelled ([#22202](https://github.com/can1357/oh-my-pi/pull/22202) by [@asuffield](https://github.com/asuffield)).
 - Fixed stuck progress indicators in model downloads on worker disconnect, `/cleanse` on completion or error, and the login dialog when awaiting input or showing an error ([#22201](https://github.com/can1357/oh-my-pi/pull/22201) by [@asuffield](https://github.com/asuffield)).
 - Stopped spinners, shimmer effects, and live elapsed clocks on cancelled tool-call cards and historical or evicted background job replays ([#22206](https://github.com/can1357/oh-my-pi/pull/22206) by [@asuffield](https://github.com/asuffield)).
+- Closing omp no longer cuts off SSH commands another omp session is running over the same shared connection ([#22256](https://github.com/can1357/oh-my-pi/pull/22256) by [@4evy](https://github.com/4evy)).
 - Cancelling an automatic retry (Esc on the retry indicator, RPC `abort_retry`) now always stops it: a cancel that arrives as the retry is announced, once its wait is over, or while the retried request is in flight no longer lets another attempt start, and the retry indicator always clears. One Esc also stops a retried request already in flight instead of needing a second press, asking first when `input.confirmInterrupt` is on.
 - `page.screenshot({ path })` in `tab.run` saves the file on the WebKit and cmux browser backends instead of silently writing nothing, and options those backends cannot honor are refused by name ([#22317](https://github.com/can1357/oh-my-pi/pull/22317) by [@alphastorm](https://github.com/alphastorm))
 - Writing a plan and running `propose` in the same message reviews the plan just written instead of an older one; a `read`, `bash` or other command after a `local://` write in the same message now waits for it ([#22180](https://github.com/can1357/oh-my-pi/issues/22180))
@@ -102,8 +109,12 @@
 - The status line's `cache` marker now turns cold when the prompt-cache entry expires, even when no `time` segment is shown ([#22211](https://github.com/can1357/oh-my-pi/issues/22211)).
 - A session transcript deleted from outside omp while the session is open (for example with `rm`) is now recreated in full on the next save, instead of later turns going to the deleted file and being lost when omp exits ([#22160](https://github.com/can1357/oh-my-pi/pull/22160) by [@itsvedantkumar](https://github.com/itsvedantkumar))
 - Starting or resuming a session no longer hangs at `resolveActiveRepoContext` when the working directory contains a dead network mount (for example a stale ovnfs checkout in `/tmp`); the repository lookup now gives up after 5 seconds ([#22147](https://github.com/can1357/oh-my-pi/pull/22147) by [@yigithanyigit](https://github.com/yigithanyigit)).
+- Redis session storage whose key prefix contains `*`, `?`, `[`, `]` or `\` (such as `project[qa]:`) now keeps listing its own sessions after a refresh or restart, and no longer lists sessions stored under a similar prefix ([#22263](https://github.com/can1357/oh-my-pi/pull/22263) by [@sjawhar](https://github.com/sjawhar)).
 - `omp size-bench` no longer underestimates models that reason even with reasoning disabled: they get room to finish their answer, and replies cut off before answering are reported as unscored instead of counting as refusals or wrong guesses.
 - Remote (Anthropic) compaction no longer records kept tool calls as `No result provided` in its summary when an extension's `context` hook adds a message to each request ([#22308](https://github.com/can1357/oh-my-pi/issues/22308))
+### Fixed
+
+- Stopped `edit.autoRepair` from overwriting files saved concurrently while the repair model runs, and omitted prompt and reply payloads from `model_usage.completion` entries for `edit.autoRepair` and magic edits ([#22270](https://github.com/can1357/oh-my-pi/pull/22270) by [@asuffield](https://github.com/asuffield)).
 
 ## [19.4.9] - 2026-12-08
 
