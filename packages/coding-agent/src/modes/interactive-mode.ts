@@ -202,6 +202,7 @@ import type { TokenRateReading } from "../utils/token-rate";
 import {
 	type DialogKind,
 	disposeProgramStatus,
+	holdAcceptedRun,
 	holdBlockedStatus,
 	initProgramStatus,
 	promptZonesEnabled,
@@ -1345,6 +1346,8 @@ export class InteractiveMode implements InteractiveModeContext {
 	locallySubmittedUserSignatures: Set<string> = new Set();
 	#pendingSubmittedInput: (SubmittedUserInput & { submittedAt: number }) | undefined;
 	#pendingSubmissionDispose: (() => void) | undefined;
+	/** Settles the `working` reported when the pending submission was accepted; see {@link holdAcceptedRun}. */
+	#settleAcceptedRun: (() => void) | undefined;
 	#pendingSubmissionPreservesDraft = false;
 	#disposeImageBlobWriter: (() => void) | undefined;
 	#disposeInlineImageLimits: (() => void) | undefined;
@@ -3592,6 +3595,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.clearOptimisticUserMessage();
 		}
 		if (!options?.preserveDraft && options?.clearEditor !== false) this.composer.setDraft("");
+		this.#settleAcceptedRun ??= holdAcceptedRun();
 		this.ensureWorkingRow();
 		return submission;
 	}
@@ -3604,6 +3608,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		submission.cancelled = true;
 		this.#pendingSubmittedInput = undefined;
 		this.#pendingSubmissionPreservesDraft = false;
+		this.#releaseAcceptedRun();
 		this.clearOptimisticUserMessage();
 		this.#working.setMessage(undefined);
 		if (submission.customType === "goal-continuation") this.#releaseGoalContinuationTurn();
@@ -3705,6 +3710,8 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.#pendingSubmittedInput !== input) return;
 		this.#pendingSubmittedInput = undefined;
 		this.#pendingSubmissionPreservesDraft = false;
+		// A run that started reported its own status; one that never did goes back to `idle`.
+		this.#releaseAcceptedRun();
 		if (this.session.isStreaming || this.streaming) {
 			this.#pendingSubmissionDispose = undefined;
 			return;
@@ -3712,6 +3719,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.clearOptimisticUserMessage();
 		this.#working.setMessage(undefined);
 		this.clearWorking("turn");
+	}
+
+	#releaseAcceptedRun(): void {
+		const settle = this.#settleAcceptedRun;
+		this.#settleAcceptedRun = undefined;
+		settle?.();
 	}
 
 	#releaseGoalContinuationTurn(): void {
@@ -7250,6 +7263,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	showError(message: string): void {
 		this.#pendingSubmittedInput = undefined;
 		this.#pendingSubmissionPreservesDraft = false;
+		this.#releaseAcceptedRun();
 		this.clearOptimisticUserMessage();
 		this.#working.setMessage();
 		this.clearWorking("turn");
