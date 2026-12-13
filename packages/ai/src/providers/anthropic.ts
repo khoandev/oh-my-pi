@@ -80,6 +80,7 @@ import {
 	isRecord,
 	normalizeSystemPrompts,
 	normalizeToolCallId,
+	resolveCacheAffinitySessionId,
 	resolveCacheRetention,
 } from "../utils";
 import { createAbortSourceTracker } from "../utils/abort";
@@ -683,8 +684,8 @@ export type AnthropicClientOptionsArgs = {
 	sessionId?: string;
 	/** Conversation working directory, used for the OpenCode project identity. */
 	cwd?: string;
-	/** Parent conversation of a side request; routes OpenCode's `x-opencode-session` (see `applyInferenceHeaders`). */
-	parentSessionId?: string;
+	/** Session routing headers carry (`resolveCacheAffinitySessionId`; see `applyInferenceHeaders`). */
+	affinitySessionId?: string;
 	/** Working-identity cache key for this credential+host; undefined off the Copilot path. */
 	copilotCacheKey?: string;
 	/** Cached value the headers were built from (`null`: cache empty); `undefined` rereads it at dispatch. */
@@ -1792,7 +1793,7 @@ const streamAnthropicOnce = (
 						extractClaudeMetadataSessionId(options?.metadata?.user_id) ??
 						options?.promptCacheKey,
 					cwd: options?.cwd,
-					parentSessionId: options?.parentSessionId,
+					affinitySessionId: resolveCacheAffinitySessionId(options),
 					disableStrictTools,
 					dropPromptCacheBetas: dropCacheControl || dropCacheControlOptions,
 					rejectedBetas,
@@ -3176,7 +3177,8 @@ export interface GitHubCopilotAnthropicHeaderArgs {
 	requiresOpenCodeClient?: boolean;
 	/** Conversation working directory, used for the OpenCode project identity. */
 	cwd?: string;
-	parentSessionId?: string;
+	/** Session routing headers carry (`resolveCacheAffinitySessionId`; see `applyInferenceHeaders`). */
+	affinitySessionId?: string;
 	dropPromptCacheBetas?: boolean;
 }
 
@@ -3205,7 +3207,7 @@ export function buildGitHubCopilotAnthropicHeaders(args: GitHubCopilotAnthropicH
 		sessionId: args.sessionId,
 		requiresOpenCodeClient: args.requiresOpenCodeClient,
 		cwd: args.cwd,
-		parentSessionId: args.parentSessionId,
+		affinitySessionId: args.affinitySessionId,
 		compat: model.compat,
 	});
 	return headers;
@@ -3230,7 +3232,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 		omitClaudeCodeAppHeaders,
 		maxRetryDelayMs,
 		sessionId,
-		parentSessionId,
+		affinitySessionId,
 		dropPromptCacheBetas = false,
 		rejectedBetas,
 		copilotCacheKey,
@@ -3298,7 +3300,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 			sessionId,
 			requiresOpenCodeClient: requiresOpenCodeEnvironment(model),
 			cwd: args.cwd,
-			parentSessionId,
+			affinitySessionId,
 			dropPromptCacheBetas,
 		});
 		return result(
@@ -3367,7 +3369,7 @@ export function buildAnthropicClientOptions(args: AnthropicClientOptionsArgs): A
 		sessionId,
 		requiresOpenCodeClient: requiresOpenCodeEnvironment(model),
 		cwd: args.cwd,
-		parentSessionId,
+		affinitySessionId,
 		compat,
 	});
 

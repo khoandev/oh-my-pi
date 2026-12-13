@@ -2,6 +2,7 @@ import * as AIError from "../error";
 import { getEnvApiKey } from "../env-api-key";
 import type { Context, Model, StreamFunction } from "../types";
 import type { AssistantMessageEventStream } from "../utils/event-stream";
+import { resolveCacheAffinitySessionId } from "../utils";
 import { applyInferenceHeaders } from "./inference-headers";
 import { requiresOpenCodeEnvironment } from "@oh-my-pi/pi-catalog/wire/opencode";
 import {
@@ -51,7 +52,7 @@ export const streamGoogle: StreamFunction<"google-generative-ai"> = (
 				sessionId: options?.sessionId ?? options?.promptCacheKey,
 				requiresOpenCodeClient: requiresOpenCodeEnvironment(model),
 				cwd: options?.cwd,
-				parentSessionId: options?.parentSessionId,
+				affinitySessionId: resolveCacheAffinitySessionId(options),
 			});
 			return { params, url, headers, fetch: options?.fetch };
 		},
