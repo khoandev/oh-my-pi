@@ -17,6 +17,13 @@
 - A bash command that prints binary data such as a PNG to stdout no longer attaches tiny bogus `omp-image-*.png` images to its result ([#22744](https://github.com/can1357/oh-my-pi/issues/22744))
 - `/precise` now checks for changes to running sessions, services, user data or version history before acting on a predicted follow-up.
 - Viewing a `/tan` tangent no longer shows its own card at the end of its transcript
+- Extensions can open a selector that fetches options as the user types, with paging, via `ctx.ui.searchSelect` (through the `searchSelect` helper, which falls back to dialogs on RPC and ACP).
+
+### Changed
+
+- Forking long sessions is faster: `/fork`, `--fork` and forks Tern opens in a new pane copy the saved history as it is instead of writing it out again, and forking from the turn menu trims the shown transcript instead of redrawing all of it.
+- Resuming long sessions is faster in the terminal UI, especially on Windows.
+- The `/review` and `/annotate code-review` PR/MR picker now searches all open PRs/MRs as you type, loads more with **Load more…**, and opens `#123` or a pasted PR/MR link directly ([#22760](https://github.com/can1357/oh-my-pi/issues/22760)).
 
 ## [19.6.0] - 2026-12-12
 
