@@ -112,7 +112,8 @@ function makeFakeSession(deps: FakeSessionDeps) {
 			listeners.add(listener);
 			return () => listeners.delete(listener);
 		},
-		refreshBaseSystemPrompt: vi.fn().mockResolvedValue(undefined),
+		proposeHeadRefresh: vi.fn().mockResolvedValue(undefined),
+		forceHeadFold: vi.fn().mockResolvedValue(undefined),
 		emitNotice: () => {},
 		settleMemoryBackend: async () => {},
 		getHindsightSessionState: () => hindsightState,
@@ -343,7 +344,7 @@ describe("hindsightBackend first-turn injection", () => {
 		expect(st.mentalModelsSnippet).toBeUndefined();
 		const staleLoadedAt = st.mentalModelsLoadedAt! - 1000;
 		st.mentalModelsLoadedAt = staleLoadedAt;
-		const callsBefore = session.refreshBaseSystemPrompt.mock.calls.length;
+		const callsBefore = session.proposeHeadRefresh.mock.calls.length;
 
 		listSpy.mockResolvedValue({
 			items: [
@@ -353,7 +354,7 @@ describe("hindsightBackend first-turn injection", () => {
 		expect(await reloadMentalModelsForSession(session as never)).toBe(true);
 		expect(st.mentalModelsSnippet).toMatch(/# User Preferences[\s\S]*prefers concise prose/);
 		expect(st.mentalModelsLoadedAt).toBeGreaterThan(staleLoadedAt);
-		expect(session.refreshBaseSystemPrompt.mock.calls.length).toBeGreaterThan(callsBefore);
+		expect(session.proposeHeadRefresh.mock.calls.length).toBeGreaterThan(callsBefore);
 	});
 });
 
