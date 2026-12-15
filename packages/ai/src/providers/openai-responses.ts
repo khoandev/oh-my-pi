@@ -68,7 +68,7 @@ import {
 	mapToOpenAIResponsesToolChoice,
 	type OpenAIResponsesToolChoice,
 } from "../utils/tool-choice";
-import { compactGrammarDefinition } from "./grammar";
+import { wireGrammarDefinition } from "./grammar";
 import {
 	type OpenAIEffortControlState,
 	planStableOpenAIEffort,
@@ -1340,6 +1340,7 @@ const streamOpenAIResponsesOnce = (
 					onCompleted,
 					requestServiceTier: options?.serviceTier,
 					toolNamesByWire: wireToolNames,
+					tools: context.tools,
 				});
 				try {
 					await processResponsesStream(
@@ -2222,7 +2223,7 @@ export function convertTools(
 				format: {
 					type: "grammar",
 					syntax: tool.customFormat.syntax,
-					definition: compactGrammarDefinition(tool.customFormat.syntax, tool.customFormat.definition),
+					definition: wireGrammarDefinition(tool.customFormat),
 				},
 			} as unknown as OpenAITool);
 			continue;
