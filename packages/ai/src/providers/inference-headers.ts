@@ -10,7 +10,8 @@ import {
 	openCodeSessionHeaders,
 	toOpenCodeSessionToken,
 } from "@oh-my-pi/pi-catalog/wire/opencode";
-import { APP_NAME, APP_URL, getInstallId, prompt, USER_AGENT } from "@oh-my-pi/pi-utils";
+import { APP_NAME, APP_URL, CLIENT_IDENTITY, getInstallId, prompt, USER_AGENT } from "@oh-my-pi/pi-utils";
+import { STENCIL_CLIENT_HEADER, STREAM_AUTH_PROVIDER } from "@oh-my-pi/pi-wire";
 import openCodeEnvTemplate from "./opencode-env.md" with { type: "text" };
 
 /** Options controlling provider and protocol inference headers. */
@@ -158,6 +159,11 @@ export function applyInferenceHeaders(headers: Record<string, string>, options: 
 		setHeaderIfAbsent(headers, "http-referer", APP_URL);
 		setHeaderIfAbsent(headers, "x-title", APP_NAME);
 	}
+	if (options.provider === STREAM_AUTH_PROVIDER) {
+		// Stencil Cloud attributes usage per client; the session id rides the generic `x-session-id` below.
+		setHeaderIfAbsent(headers, STENCIL_CLIENT_HEADER, CLIENT_IDENTITY);
+	}
+
 	const isOpenCode = isOpenCodeProvider(backend);
 	const sessionId = options.sessionId;
 	// The conversation id and the explicit cache key are independently
