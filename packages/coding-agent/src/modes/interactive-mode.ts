@@ -8066,7 +8066,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			: undefined;
 	}
 
-	/** Start or stop the Codex-backed realtime voice surface. */
+	/** Start or stop the realtime voice surface. */
 	async handleLiveCommand(): Promise<void> {
 		const blocker = this.#liveStartBlocker();
 		if (blocker) {
