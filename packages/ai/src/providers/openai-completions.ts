@@ -136,6 +136,7 @@ import {
 	createOpenAIStrictToolsState,
 	disableStrictToolsForScope,
 	getOpenAIPromptCacheKey,
+	getOpenAIRequestPromptCacheKey,
 	getOpenAIStrictToolsScope,
 	isCompiledGrammarTooLargeStrictError,
 	isStrictToolsDisabledForScope,
@@ -2295,7 +2296,7 @@ function applyOpenAIChatCompletionsPromptCachePolicy(
 	model: Model<"openai-completions">,
 	options: OpenAICompletionsOptions | undefined,
 ): void {
-	const promptCacheKey = getOpenAIPromptCacheKey(options);
+	const promptCacheKey = getOpenAIRequestPromptCacheKey(model, options);
 	if (model.compat.supportsPromptCacheKey && promptCacheKey !== undefined) {
 		params.prompt_cache_key = promptCacheKey;
 	}
@@ -2317,7 +2318,6 @@ function applyOpenAIChatCompletionsPromptCachePolicy(
 		);
 	}
 
-	params.prompt_cache_key = promptCacheKey;
 	params.prompt_cache_options = {
 		mode: promptCache.mode,
 		ttl: promptCache.ttl ?? model.compat.promptCacheBreakpointTtl,
