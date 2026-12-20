@@ -90,7 +90,7 @@ jobs:
             bun scripts/bazel-natives.ts "${targets[@]}" --dest packages/natives/native \
               -- --repository_cache="$HOME/.cache/bazel-repo-cache" 2>&1 | tee "$log" || status=$?
             if [ "$status" -eq 0 ]; then exit 0; fi
-            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Connect timed out|SocketException|Connection reset|failed to fetch|Download from .* failed|HTTP (5[0-9][0-9]|timeout)' "$log"; then
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Connect timed out|SocketException|Connection reset|failed to fetch|Download from .* failed|HTTP (5[0-9][0-9]|timeout)|i/o timeout|dial tcp|unable to complete [0-9]+ requests|early EOF' "$log"; then
               exit "$status"
             fi
             echo "::warning title=Build native addons::transient download failure (attempt $attempt/3); retrying"
