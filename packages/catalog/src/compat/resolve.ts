@@ -625,6 +625,8 @@ function detectOpenAICompat(
 		stripImageInput: false,
 		// Present as a key so models.yml `compat` can set it; unset unless a rule assigns it.
 		requiresOpenCodeEnvironment: undefined,
+		// Present as a key so KDL `model-router #true` and models.yml `compat` can set it; unset unless assigned.
+		modelRouter: undefined,
 		rejectRootObjectUnion: false,
 		retryWithoutStrictOnGrammarError: false,
 		supportsPromptCacheKey: false,
@@ -938,6 +940,9 @@ function resolveAnthropicPolicy(
 		supportsMidConversationToolChanges: false,
 		supportsPerMessageEffort: false,
 		supportsThinkingDisplayUpdates: false,
+		supportsThinkingDisplayTitles: false,
+		sendsThinkingHeartbeat: false,
+		uncappedStrictSchemas: false,
 		supportsThinkingBindingControls: false,
 		supportsBetweenToolsThinking: false,
 		supportsForcedToolChoice: !requiresThinkingEnabled && !facts.family("fable", "mythos"),
