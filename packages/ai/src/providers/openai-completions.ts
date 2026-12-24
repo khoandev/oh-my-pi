@@ -1422,6 +1422,7 @@ const streamOpenAICompletionsOnce = (
 							toolCallPattern: callGrammar?.pattern ?? streamMarkupHealingPattern,
 							reasoning: streamMarkupHealingPattern !== undefined,
 							callsRun: callGrammar?.runs,
+							textCallLacksIntent: options?.textCallLacksIntent,
 							context,
 						})
 					: undefined;
@@ -2371,6 +2372,8 @@ function buildParams(
 	if (initialCompat.supportsStore) {
 		params.store = false;
 	}
+
+	if (model.supportsDoses && options?.doses?.length) params.steering = options.doses;
 
 	// OpenAI proprietary reasoning models (o-series, gpt-5+) reject explicit
 	// sampling params with a 400 on every serving host (#5606).
