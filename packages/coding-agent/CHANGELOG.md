@@ -2,89 +2,77 @@
 
 ## [Unreleased]
 
+## [19.8.14] - 2026-12-24
+
+### Added
+
+- Nix users can install prebuilt stable releases on Linux and macOS with `nix profile add github:can1357/oh-my-pi/nix-release` ([#23399](https://github.com/can1357/oh-my-pi/pull/23399) by [@CherkaSSH](https://github.com/CherkaSSH)).
+
+## [19.8.13] - 2026-12-24
+
 ### Breaking Changes
 
-- Moved `splitPathAndSel`, `splitInternalUrlSel`, `InternalUrlSelectorSpec`, `LINE_RANGE_CHUNK_SOURCE`, and `splitUrlScheme` to `@oh-my-pi/pi-utils`, and recorded the literal file and selector `read` opened so filenames like `notes:-60` stay separate from `notes` during compaction and stale-read pruning ([#23843](https://github.com/can1357/oh-my-pi/pull/23843) by [@eggpeat](https://github.com/eggpeat)).
-- A failed `tool.<name>()` call in eval now sets `isError` instead of `hasError`; rename the check in your own cells and tools. In Python, `result.isError` is `False` on success ([#24099](https://github.com/can1357/oh-my-pi/pull/24099) by [@alphastorm](https://github.com/alphastorm)).
+- Import `splitPathAndSel`, `splitInternalUrlSel`, `InternalUrlSelectorSpec`, `LINE_RANGE_CHUNK_SOURCE`, and `splitUrlScheme` from `@oh-my-pi/pi-utils` ([#23843](https://github.com/can1357/oh-my-pi/pull/23843) by [@eggpeat](https://github.com/eggpeat)).
+- Eval tool results now use `isError` instead of `hasError`. Update checks in your cells and tools; in Python, `result.isError` is `False` on success ([#24099](https://github.com/can1357/oh-my-pi/pull/24099) by [@alphastorm](https://github.com/alphastorm)).
 
 ### Added
 
-- Added `spotlight.experiment.find`: set it to `false` to keep the judge ranking files in `find` while Spotlight shapes tool output ([#24102](https://github.com/can1357/oh-my-pi/pull/24102) by [@alphastorm](https://github.com/alphastorm)).
-- When an update changes the default of a setting you set yourself, omp now asks once whether to keep your value or try the new default, and says why you might want it. The first is `steeringTarget` (`steer` → `aside`).
-- Added `task.agentSpotlightOverrides` to turn the Spotlight experiment on or off for a subagent by exact name, so a reviewer can read complete tool output ([#23691](https://github.com/can1357/oh-my-pi/issues/23691), [#24103](https://github.com/can1357/oh-my-pi/pull/24103) by [@alphastorm](https://github.com/alphastorm)).
+- Configure Spotlight separately for file search and subagents. Set `spotlight.experiment.find` to `false` to keep judge-based file ranking in `find` while Spotlight shapes tool output, or use `task.agentSpotlightOverrides` to enable or disable Spotlight by exact subagent name ([#24102](https://github.com/can1357/oh-my-pi/pull/24102) by [@alphastorm](https://github.com/alphastorm), [#23691](https://github.com/can1357/oh-my-pi/issues/23691), [#24103](https://github.com/can1357/oh-my-pi/pull/24103) by [@alphastorm](https://github.com/alphastorm)).
+- When an update changes the default for a setting you explicitly configured, omp prompts once to keep your value or try the new default, and explains the change.
+- Use `/dose` with Muse Glimmer 1.5 on Stencil Cloud to apply, scale, or mix presets or adjust individual neurons. Use `/dose off` to disable the adjustments.
 
 ### Changed
 
-- A mid-turn aside now folds when you click its first line, which also shows whether its request reached the agent. In Tern, asides and `/btw` notes have an always-visible fold chevron after the question instead of a minimize button.
+- Click the first line of a mid-turn aside to fold it and see whether the request reached the agent. In Tern, asides and `/btw` notes have an always-visible fold chevron.
+- With `steeringTarget: aside`, press Enter twice quickly to send a message directly to the running agent instead of opening an aside.
+- When server compaction is unavailable, automatic compaction now prefers a background handoff that reuses the prompt cache and falls back to the next method if the handoff fails. To restore the old priority, put `snapcompact` before `handoff` in `compaction.methodOrder`.
 
 ### Fixed
 
-- List prices that a plan covers are now struck through properly in the model picker, `/models` and model mentions; in Tern the line sat too high and ran over the text after the price.
-- `commit.draft()` no longer uses gigabytes of memory in sessions that edited and committed the same large file many times ([#24011](https://github.com/can1357/oh-my-pi/pull/24011) by [@rmagur1203](https://github.com/rmagur1203)).
-- Handoffs and compaction summaries now list files changed by `edit` even when the call names them only inside the patch, with both the old and new path of a moved file ([#23429](https://github.com/can1357/oh-my-pi/pull/23429) by [@will-bogusz](https://github.com/will-bogusz))
-- Spotlight keeps changes under the right file in shortened Git diffs instead of showing a later file's changes under an earlier file's name ([#23432](https://github.com/can1357/oh-my-pi/pull/23432) by [@will-bogusz](https://github.com/will-bogusz))
-- Secrets in summaries, guest prompts, message cards, tangent reports, and advisor notes now show as their label. ([#23975](https://github.com/can1357/oh-my-pi/pull/23975) by [@Xytronix](https://github.com/Xytronix))
-- Display math such as `$$2026$$` no longer shows as a locked secret, and secret names keep their underscores. ([#23975](https://github.com/can1357/oh-my-pi/pull/23975) by [@Xytronix](https://github.com/Xytronix))
-- `/context` and context estimates now use the tool definitions the active model receives, including intent fields and descriptions held for prompt caching ([#23321](https://github.com/can1357/oh-my-pi/pull/23321) by [@wolfiesch](https://github.com/wolfiesch))
-- Buttons in extension-rendered tool cards now respond to terminal clicks, including when an extension overrides a built-in tool or its card is shown inside a `bash` run ([#23894](https://github.com/can1357/oh-my-pi/pull/23894) by [@Gitter09](https://github.com/Gitter09)).
-- Fixed the expanded prompt of a custom slash command showing below the reply instead of above it ([#23910](https://github.com/can1357/oh-my-pi/issues/23910)).
-- Fixed Extension Control Center search listing weak matches above better ones; results are now ranked and the best match is selected ([#23963](https://github.com/can1357/oh-my-pi/pull/23963) by [@JamieJ5926](https://github.com/JamieJ5926)).
-- In ACP mode, `bash` calls with `pty: true` now run without a terminal and return their output instead of failing with `undefined is not an object` ([#23898](https://github.com/can1357/oh-my-pi/issues/23898)).
-- `python` commands in the bash tool now always run the version the current directory's `mise.toml` pins when `python` is a mise shim, instead of sometimes running mise's global version ([#23880](https://github.com/can1357/oh-my-pi/issues/23880)).
-- Truncated output from `!` commands and direct RPC `bash` is now saved to a session log, linked in the TUI and returned as `artifactId` over RPC, so the elided middle can be read without rerunning the command ([#23205](https://github.com/can1357/oh-my-pi/issues/23205), [#23622](https://github.com/can1357/oh-my-pi/pull/23622) by [@woustachemaxd](https://github.com/woustachemaxd))
-- Fixed `/live` on a custom `live.endpoint` sometimes failing at startup with `Live transport is not connected` ([#24017](https://github.com/can1357/oh-my-pi/pull/24017) by [@jackjinke](https://github.com/jackjinke)).
-- Fixed `omp update` going through mise instead of Homebrew when a mise `omp` shim with no active mise tool (leftover or inactive) forwards to a Homebrew install ([#23964](https://github.com/can1357/oh-my-pi/pull/23964) by [@JamieJ5926](https://github.com/JamieJ5926)).
-- `omp browser-relay install` no longer aborts when one browser's native host folder cannot be written (e.g. Brave's on macOS when Brave is not installed); it warns, registers the other browsers and prints the manual steps. `omp browser-relay sync` likewise updates the others and reports the one it could not ([#23815](https://github.com/can1357/oh-my-pi/issues/23815))
-- Failed Hindsight retains now show a warning when extraction fails after the server accepts the write ([#23957](https://github.com/can1357/oh-my-pi/pull/23957) by [@rgeraskin](https://github.com/rgeraskin)).
-- Changes made by an `lsp` rename, `rename_file` or applied code action, including files it creates, moves or deletes and edits the server sends while running the action's command, are now recorded as the agent's own, so `commit.draft()` selects them instead of treating them as someone else's edits ([#23670](https://github.com/can1357/oh-my-pi/issues/23670)).
-- A helper session that omp starts for the current session (a `/security` scan, the agents hub's agent generator) no longer replaces the skills and rules that `skill://` and `rule://` serve to lookups that name no session, such as `skill://` completion: not when it starts, rebuilds its prompt or reloads its skills ([#23595](https://github.com/can1357/oh-my-pi/pull/23595) by [@sjawhar](https://github.com/sjawhar)).
-- Subagents spawned from an `omp acp` session now inherit the session's MCP servers (both `session/new.mcpServers` and `mcp.acpServers`) and can read `mcp://` resources instead of failing with `No MCP manager available` ([#23390](https://github.com/can1357/oh-my-pi/issues/23390), [#23522](https://github.com/can1357/oh-my-pi/pull/23522) by [@azharpratama](https://github.com/azharpratama)).
-- Large rich-text pastes now number their `[image N]` markers like the attached image chips after an earlier image was deleted from the prompt or is replaced by the paste. ([#23952](https://github.com/can1357/oh-my-pi/pull/23952) by [@Xytronix](https://github.com/Xytronix))
-- Fixed `browser.open` refusing to borrow a running Chrome when its launcher script execs a second wrapper by absolute path (as `/usr/bin/google-chrome-stable` does), reporting the profile as held by another browser ([#23907](https://github.com/can1357/oh-my-pi/pull/23907) by [@Maziar123](https://github.com/Maziar123)).
-- Headless browser tabs on a non-`en-US` host now report `Intl` (dates, numbers, cross-site frames) in `en-US`, matching the `navigator.languages` they claim, and `tab.emulate({ locale: null })` returns to `en-US` instead of the host locale ([#22507](https://github.com/can1357/oh-my-pi/issues/22507))
-- A browser tab, JavaScript eval or computer worker that receives a close while it is still starting answers it and stops; the tab and eval workers crashed instead ([#23501](https://github.com/can1357/oh-my-pi/pull/23501) by [@sjawhar](https://github.com/sjawhar)).
-- `bash` calls that omit `timeout` no longer report `[timeout clamped: 300s → Ns]` when `tools.maxTimeout` is below 300 ([#24003](https://github.com/can1357/oh-my-pi/issues/24003)).
-- Interrupted-turn restore now reports an unknown outcome in `proc://` for unfinished background Bash jobs started with `&`, Eval’s `sh()`, or Eval’s `tool.bash()` ([#23566](https://github.com/can1357/oh-my-pi/issues/23566)).
-- Writing to `local://` no longer fails with a containment error when a session's temp directory is reached through a symlink (e.g. macOS `/var`) and two writers start at once ([#23450](https://github.com/can1357/oh-my-pi/pull/23450) by [@asuffield](https://github.com/asuffield)).
-- `lsp reload <file>` picks up moved or removed server binaries instead of keeping the old executable path ([#23811](https://github.com/can1357/oh-my-pi/issues/23811)).
-- `/vibe` worker cards and job progress now show the worker's completion estimate and stage, and follow-up turns sent with `vibe_send` get estimates too ([#23750](https://github.com/can1357/oh-my-pi/issues/23750))
-- Ratchet requests a `rerun` when a candidate lacks a target or guardrail metric present in the matching reference row, and reverts the candidate if re-grading fills none of them ([#23733](https://github.com/can1357/oh-my-pi/pull/23733) by [@mattmireles](https://github.com/mattmireles))
-- Extension and hook `tool_result` handlers can now read a `write` result's `details` (such as `resolvedPath`) with types ([#23648](https://github.com/can1357/oh-my-pi/pull/23648) by [@Mouriya-Emma](https://github.com/Mouriya-Emma)).
-- Reading a version-specific PyPI project URL now shows that release instead of the latest version ([#23575](https://github.com/can1357/oh-my-pi/issues/23575), [#23644](https://github.com/can1357/oh-my-pi/pull/23644) by [@holny](https://github.com/holny)).
-- GitHub code search labels file object IDs as blob SHAs rather than commits ([#23571](https://github.com/can1357/oh-my-pi/issues/23571), [#23643](https://github.com/can1357/oh-my-pi/pull/23643) by [@holny](https://github.com/holny)).
-- The all-projects scope of the resume picker, at launch and in a session, now lists the sessions under a custom `--session-dir` instead of the default sessions store ([#23598](https://github.com/can1357/oh-my-pi/pull/23598) by [@BeachFrontMT](https://github.com/BeachFrontMT)).
-- Fixed a message typed while a tool approval or a question waits opening an aside with Steering Target `aside`; it now goes to the agent and closes the prompt. ([#24021](https://github.com/can1357/oh-my-pi/pull/24021) by [@Xytronix](https://github.com/Xytronix))
-- Long group names in chat charts now wrap over two lines, like the names beside them, instead of being cut to one line with an ellipsis ([#23684](https://github.com/can1357/oh-my-pi/pull/23684) by [@koeria](https://github.com/koeria)).
-- GLSL shader files now show syntax colors in Read and Write cards and open as GLSL instead of plaintext in configured language servers ([#23853](https://github.com/can1357/oh-my-pi/issues/23853)).
-- `/mcp list` now shows servers force-enabled via `/mcp enable` or `enabledServers` as active instead of inactive, and servers listed in `disabledServers` as inactive. `/mcp test`, `/mcp reauth` and server-name completion follow the same rule, instead of refusing a force-enabled server as disabled ([#23373](https://github.com/can1357/oh-my-pi/issues/23373), [#23467](https://github.com/can1357/oh-my-pi/pull/23467) by [@azharpratama](https://github.com/azharpratama)).
-- Codex forks now reuse the parent's prompt-cache route for turns and compaction while keeping their own response history ([#23836](https://github.com/can1357/oh-my-pi/pull/23836) by [@shoucandanghehe](https://github.com/shoucandanghehe)).
-- An aside card ("Passed to the agent") settles once its answer and request are final, so the next long reply no longer keeps its earlier rows out of the terminal's scrollback ([#23338](https://github.com/can1357/oh-my-pi/issues/23338), [#23371](https://github.com/can1357/oh-my-pi/pull/23371) by [@azharpratama](https://github.com/azharpratama)).
-- `read` with a comma list such as `:1-5,151-` now says when a range stops at the line limit and how to continue ([#24088](https://github.com/can1357/oh-my-pi/pull/24088) by [@alphastorm](https://github.com/alphastorm)).
-- An `lsp` action whose `symbol` is not on the given line now names the nearest lines that have it ([#24089](https://github.com/can1357/oh-my-pi/pull/24089) by [@alphastorm](https://github.com/alphastorm)).
-- An `lsp` request that the server cancels because files keep changing is now retried up to six times instead of once ([#24090](https://github.com/can1357/oh-my-pi/pull/24090) by [@alphastorm](https://github.com/alphastorm)).
-- When an `apply_patch` hunk does not match, the error now shows the lines that differ from the closest block instead of repeating the whole hunk ([#24091](https://github.com/can1357/oh-my-pi/pull/24091) by [@alphastorm](https://github.com/alphastorm)).
-- `apply_patch` no longer drops hunk rows that look like diff headers, such as the removal of an SQL `-- comment` ([#24092](https://github.com/can1357/oh-my-pi/pull/24092) by [@alphastorm](https://github.com/alphastorm)).
-- Edits to a valid Dockerfile no longer warn about a syntax error at `RUN --mount` options without a value or at some heredocs ([#24093](https://github.com/can1357/oh-my-pi/pull/24093) by [@alphastorm](https://github.com/alphastorm)).
-- `grep` now says when a pattern is not a valid regex and was searched as literal text ([#24096](https://github.com/can1357/oh-my-pi/pull/24096) by [@alphastorm](https://github.com/alphastorm)).
-- Printing a `commit` draft in eval shows only its summary, without the receipt of the last `take()` or `commit()` ([#24097](https://github.com/can1357/oh-my-pi/pull/24097) by [@alphastorm](https://github.com/alphastorm)).
-- `d.commit(subject, amend=True)` in eval now rewords HEAD when nothing is selected; while changes await review it also needs `allow_empty=True` ([#24098](https://github.com/can1357/oh-my-pi/pull/24098) by [@alphastorm](https://github.com/alphastorm)).
-- A bash call that runs while another is still busy now says that later calls' `wait`, `jobs` and `%N` cannot see the background jobs it leaves running ([#24101](https://github.com/can1357/oh-my-pi/pull/24101) by [@alphastorm](https://github.com/alphastorm)).
-
-### Changed
-
-- Reverted the default `steeringTarget` setting to `steer`, so messages sent while the agent works go straight into the running task again; set `steeringTarget: aside` to keep side answers.
-- With `steeringTarget: aside`, press Enter twice quickly to send a message straight to the agent instead of having it answered as an aside.
-- A mid-turn aside now folds when you click its first line, which also shows whether its request reached the agent. In Tern, asides and `/btw` notes have an always-visible fold chevron after the question instead of a minimize button.
-- Automatic compaction now prefers a handoff over snapcompact when server compaction is unavailable. The handoff reuses the warm prompt cache and is prepared in the background, so the session keeps running. To keep the old order, put `snapcompact` before `handoff` in `compaction.methodOrder`.
-
-### Added
-
-- When an update changes the default of a setting you set yourself, omp now asks once whether to keep your value or try the new default, and says why you might want it. The first is `steeringTarget` (`steer` → `aside`).
-- `/dose` changes how Muse Glimmer 1.5 on Stencil Cloud behaves by pushing single neurons: pick a preset (`/dose cheese`), scale or mix them (`/dose french*0.5 caps`), or name neurons yourself (`/dose L43N1087+0.2 L46N9231-0.2`). `/dose off` stops.
-
-### Fixed
-
-- A background handoff that times out or returns no usable document is no longer requested again at every tool step; compaction moves on to the next method.
+- Compaction and stale-read cleanup now distinguish literal filenames such as `notes:-60` from line selections on `notes` ([#23843](https://github.com/can1357/oh-my-pi/pull/23843) by [@eggpeat](https://github.com/eggpeat)).
+- List prices covered by a plan now display with a correctly positioned strikethrough in the model picker, `/models`, and model mentions.
+- `commit.draft()` uses less memory when a large file has been edited and committed repeatedly, and now includes changes made by LSP renames and code actions ([#24011](https://github.com/can1357/oh-my-pi/pull/24011) by [@rmagur1203](https://github.com/rmagur1203), [#23670](https://github.com/can1357/oh-my-pi/issues/23670)).
+- Handoffs and compaction summaries now include files named only inside an `edit` patch, including both paths when a file is moved ([#23429](https://github.com/can1357/oh-my-pi/pull/23429) by [@will-bogusz](https://github.com/will-bogusz)).
+- Spotlight now keeps changes under the correct filename when shortening Git diffs ([#23432](https://github.com/can1357/oh-my-pi/pull/23432) by [@will-bogusz](https://github.com/will-bogusz)).
+- Secrets display by label in summaries, guest prompts, message cards, tangent reports, and advisor notes. Secret names retain underscores, and display math is no longer mistaken for a secret ([#23975](https://github.com/can1357/oh-my-pi/pull/23975) by [@Xytronix](https://github.com/Xytronix)).
+- `/context` and context estimates now reflect the tool definitions sent to the active model ([#23321](https://github.com/can1357/oh-my-pi/pull/23321) by [@wolfiesch](https://github.com/wolfiesch)).
+- Terminal clicks now work on buttons in extension-rendered tool cards, including built-in tool overrides and cards shown inside a `bash` run ([#23894](https://github.com/can1357/oh-my-pi/pull/23894) by [@Gitter09](https://github.com/Gitter09)).
+- Expanded custom slash-command prompts now appear above their replies ([#23910](https://github.com/can1357/oh-my-pi/issues/23910)).
+- Extension Control Center search now ranks results by relevance and selects the best match ([#23963](https://github.com/can1357/oh-my-pi/pull/23963) by [@JamieJ5926](https://github.com/JamieJ5926)).
+- In ACP mode, `bash` calls with `pty: true` now run without a terminal and return their output ([#23898](https://github.com/can1357/oh-my-pi/issues/23898)).
+- When `python` resolves to a mise shim, the `bash` tool now honors the Python version pinned by the current directory's `mise.toml` ([#23880](https://github.com/can1357/oh-my-pi/issues/23880)).
+- Full output from truncated `!` commands and direct RPC `bash` calls is now saved to a session log, linked in the terminal and available through the RPC `artifactId` ([#23205](https://github.com/can1357/oh-my-pi/issues/23205), [#23622](https://github.com/can1357/oh-my-pi/pull/23622) by [@woustachemaxd](https://github.com/woustachemaxd)).
+- Fixed intermittent `/live` startup failures when using a custom `live.endpoint` ([#24017](https://github.com/can1357/oh-my-pi/pull/24017) by [@jackjinke](https://github.com/jackjinke)).
+- `omp update` now uses Homebrew when an inactive mise shim forwards to a Homebrew installation ([#23964](https://github.com/can1357/oh-my-pi/pull/23964) by [@JamieJ5926](https://github.com/JamieJ5926)).
+- Browser relay installation and sync now continue for other browsers when one browser's native host folder is unwritable. Installation also provides manual setup steps ([#23815](https://github.com/can1357/oh-my-pi/issues/23815)).
+- Hindsight now warns when extraction fails after the server accepts a retain request ([#23957](https://github.com/can1357/oh-my-pi/pull/23957) by [@rgeraskin](https://github.com/rgeraskin)).
+- Helper sessions no longer override the active session's skills and rules for unscoped `skill://` and `rule://` lookups ([#23595](https://github.com/can1357/oh-my-pi/pull/23595) by [@sjawhar](https://github.com/sjawhar)).
+- ACP subagents now inherit MCP servers from `session/new.mcpServers` and `mcp.acpServers` and can read their `mcp://` resources ([#23390](https://github.com/can1357/oh-my-pi/issues/23390), [#23522](https://github.com/can1357/oh-my-pi/pull/23522) by [@azharpratama](https://github.com/azharpratama)).
+- Rich-text pastes now keep `[image N]` markers aligned with attachment numbers after images are deleted or replaced ([#23952](https://github.com/can1357/oh-my-pi/pull/23952) by [@Xytronix](https://github.com/Xytronix)).
+- `browser.open` can now reuse running Chrome instances launched through nested wrapper scripts ([#23907](https://github.com/can1357/oh-my-pi/pull/23907) by [@Maziar123](https://github.com/Maziar123)).
+- Headless browser tabs now default to `en-US` formatting even on hosts with a different locale, and `tab.emulate({ locale: null })` restores that default ([#22507](https://github.com/can1357/oh-my-pi/issues/22507)).
+- Browser tabs, JavaScript eval workers, and computer workers now close cleanly when asked to stop during startup ([#23501](https://github.com/can1357/oh-my-pi/pull/23501) by [@sjawhar](https://github.com/sjawhar)).
+- `bash` no longer warns that a timeout was clamped when no timeout was explicitly requested ([#24003](https://github.com/can1357/oh-my-pi/issues/24003)).
+- After restoring an interrupted turn, `proc://` now reports an unknown outcome for unfinished background Bash jobs, including those started from eval. Overlapping Bash calls now warn when later calls cannot access their background jobs ([#23566](https://github.com/can1357/oh-my-pi/issues/23566), [#24101](https://github.com/can1357/oh-my-pi/pull/24101) by [@alphastorm](https://github.com/alphastorm)).
+- Concurrent writes to `local://` now work when the session's temporary directory is accessed through a symlink ([#23450](https://github.com/can1357/oh-my-pi/pull/23450) by [@asuffield](https://github.com/asuffield)).
+- `lsp reload <file>` now detects moved or removed language-server executables ([#23811](https://github.com/can1357/oh-my-pi/issues/23811)).
+- `/vibe` worker cards and job progress now show the worker's stage and estimated completion, including estimates for `vibe_send` follow-ups ([#23750](https://github.com/can1357/oh-my-pi/issues/23750)).
+- Ratchet requests a rerun when a candidate is missing target or guardrail metrics from the matching reference row, and reverts the candidate if regrading recovers none of them ([#23733](https://github.com/can1357/oh-my-pi/pull/23733) by [@mattmireles](https://github.com/mattmireles)).
+- Extension and hook `tool_result` handlers now have typed access to `write` result details such as `resolvedPath` ([#23648](https://github.com/can1357/oh-my-pi/pull/23648) by [@Mouriya-Emma](https://github.com/Mouriya-Emma)).
+- Reading a version-specific PyPI URL now shows the requested release instead of the latest one ([#23575](https://github.com/can1357/oh-my-pi/issues/23575), [#23644](https://github.com/can1357/oh-my-pi/pull/23644) by [@holny](https://github.com/holny)).
+- GitHub code search now labels file object IDs as blob SHAs, not commit SHAs ([#23571](https://github.com/can1357/oh-my-pi/issues/23571), [#23643](https://github.com/can1357/oh-my-pi/pull/23643) by [@holny](https://github.com/holny)).
+- The all-projects resume picker now honors `--session-dir` both at launch and within a session ([#23598](https://github.com/can1357/oh-my-pi/pull/23598) by [@BeachFrontMT](https://github.com/BeachFrontMT)).
+- With `steeringTarget: aside`, messages entered while an approval or question is pending now go to the agent and close the prompt. Completed aside cards no longer keep subsequent output out of terminal scrollback ([#24021](https://github.com/can1357/oh-my-pi/pull/24021) by [@Xytronix](https://github.com/Xytronix), [#23338](https://github.com/can1357/oh-my-pi/issues/23338), [#23371](https://github.com/can1357/oh-my-pi/pull/23371) by [@azharpratama](https://github.com/azharpratama)).
+- Long group names in chat charts now wrap across two lines instead of truncating on the first line ([#23684](https://github.com/can1357/oh-my-pi/pull/23684) by [@koeria](https://github.com/koeria)).
+- GLSL files now have syntax highlighting in Read and Write cards and are identified as GLSL by configured language servers ([#23853](https://github.com/can1357/oh-my-pi/issues/23853)).
+- `/mcp list`, `/mcp test`, `/mcp reauth`, and server-name completion now consistently honor explicit MCP enablement and disablement ([#23373](https://github.com/can1357/oh-my-pi/issues/23373), [#23467](https://github.com/can1357/oh-my-pi/pull/23467) by [@azharpratama](https://github.com/azharpratama)).
+- Codex forks now reuse the parent session's prompt cache for turns and compaction while keeping separate response histories ([#23836](https://github.com/can1357/oh-my-pi/pull/23836) by [@shoucandanghehe](https://github.com/shoucandanghehe)).
+- `read` now explains when a range in a comma-separated selection reaches the line limit and how to continue ([#24088](https://github.com/can1357/oh-my-pi/pull/24088) by [@alphastorm](https://github.com/alphastorm)).
+- When an `lsp` action cannot find a symbol on the specified line, it now suggests nearby lines containing that symbol. Requests canceled because files are changing are retried more reliably ([#24089](https://github.com/can1357/oh-my-pi/pull/24089) by [@alphastorm](https://github.com/alphastorm), [#24090](https://github.com/can1357/oh-my-pi/pull/24090) by [@alphastorm](https://github.com/alphastorm)).
+- `apply_patch` now preserves patch lines that resemble diff headers and shows the differing lines when a patch cannot be matched ([#24091](https://github.com/can1357/oh-my-pi/pull/24091) by [@alphastorm](https://github.com/alphastorm), [#24092](https://github.com/can1357/oh-my-pi/pull/24092) by [@alphastorm](https://github.com/alphastorm)).
+- Valid Dockerfiles no longer trigger false syntax warnings for valueless `RUN --mount` options or certain heredocs ([#24093](https://github.com/can1357/oh-my-pi/pull/24093) by [@alphastorm](https://github.com/alphastorm)).
+- `grep` now tells you when an invalid regex was searched as literal text ([#24096](https://github.com/can1357/oh-my-pi/pull/24096) by [@alphastorm](https://github.com/alphastorm)).
+- Printing a commit draft in eval now shows only its summary. `d.commit(subject, amend=True)` can reword HEAD with nothing selected; pass `allow_empty=True` if changes are awaiting review ([#24097](https://github.com/can1357/oh-my-pi/pull/24097) by [@alphastorm](https://github.com/alphastorm), [#24098](https://github.com/can1357/oh-my-pi/pull/24098) by [@alphastorm](https://github.com/alphastorm)).
 
 ## [19.8.12] - 2026-12-23
 
@@ -3386,3 +3374,4 @@ Older entries are archived in [packages/coding-agent/CHANGELOG.md@b5de5f338a1f](
 Older entries are archived in [packages/coding-agent/CHANGELOG.md@90c6a7ac2531](https://github.com/can1357/oh-my-pi/blob/90c6a7ac25315171505f03c82fa3c66dc9140c9e/packages/coding-agent/CHANGELOG.md).
 Older entries are archived in [packages/coding-agent/CHANGELOG.md@a9d7650434f5](https://github.com/can1357/oh-my-pi/blob/a9d7650434f582146e5007983ec96c8a520c35be/packages/coding-agent/CHANGELOG.md).
 Older entries are archived in [packages/coding-agent/CHANGELOG.md@3df74c1c914b](https://github.com/can1357/oh-my-pi/blob/3df74c1c914b6aef6b31625e800d34d2bf07ca7d/packages/coding-agent/CHANGELOG.md).
+Older entries are archived in [packages/coding-agent/CHANGELOG.md@b3ffba5ac9eb](https://github.com/can1357/oh-my-pi/blob/b3ffba5ac9ebaf7f7ac98e713e3e11ba8275fd95/packages/coding-agent/CHANGELOG.md).
