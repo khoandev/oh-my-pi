@@ -616,7 +616,7 @@ describe("OpenCode provider discovery", () => {
 			const { result, fetches } = await upgrade();
 			const upgraded = result.models.find(model => model.id === flash.id);
 			expect(fetches).toBe(1);
-			expect(upgraded?.input).toEqual(["text", "image"]);
+			expect(upgraded?.input).toEqual(["text", "image", "video"]);
 			expect(upgraded?.thinking).toEqual({
 				mode: "effort",
 				efforts: [Effort.Minimal, Effort.Low, Effort.Medium, Effort.High, Effort.XHigh],
@@ -795,7 +795,7 @@ describe("OpenCode provider discovery", () => {
 				api: "google-generative-ai",
 				baseUrl: GO_V1,
 				reasoning: true,
-				input: ["text", "image"],
+				input: ["text", "image", "audio", "video"],
 				contextWindow: 1_048_576,
 				maxTokens: 65_536,
 				thinking: { mode: "google-level", efforts: [Effort.Low, Effort.Medium, Effort.High], requiresEffort: true },
