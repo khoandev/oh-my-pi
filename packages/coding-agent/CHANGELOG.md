@@ -8,6 +8,7 @@
 
 ### Changed
 
+- `tab.screenshot()` captures JPEG and WebP images in a single pass when you don't request change detection ([#24648](https://github.com/can1357/oh-my-pi/pull/24648) by [@wolfiesch](https://github.com/wolfiesch))
 - `/btw` and mid-turn asides can also look things up with `find`, `ast_grep`, `web_search` and read-only `lsp`, and in Tern list and read blocks. Lookups that do more than read, such as `ssh://` paths, are now refused
 - In Tern, `/btw` and mid-turn asides can open new blocks, tabs, sessions and files when you ask; turn off `btw.ternActions` to stop them
 - Each mid-turn aside now has its own card that stays where you sent its message. Starting another aside folds the previous one in place.
@@ -20,6 +21,8 @@
 
 ### Fixed
 
+- Chromium `tab.screenshot()` now captures the selected element even when scrolling it into view makes it stop matching the selector, including JPEG and WebP captures with change detection ([#24648](https://github.com/can1357/oh-my-pi/pull/24648) by [@wolfiesch](https://github.com/wolfiesch))
+- Switching sessions or working directories during a tool prompt now discards the pending approval instead of applying it in the new context ([#23884](https://github.com/can1357/oh-my-pi/pull/23884) by [@geibos](https://github.com/geibos)).
 - Typing no longer lags more and more while a long-running `bash` loop calls tool commands; its card shows the latest 10 calls and counts the earlier ones
 - An aside or `/btw` follow-up no longer loses the earlier questions and answers of its side conversation after one of them fails or is stopped, or after a restart.
 - omp no longer starts another background daemon while the last one it started is still hanging, which could pile up thousands of processes; the error names the hung process ([#24061](https://github.com/can1357/oh-my-pi/issues/24061))
@@ -37,6 +40,13 @@
 - Fixed `wait` saying a working subagent or `judge_batch` job had produced "no output since launch" under its progress line ([#24430](https://github.com/can1357/oh-my-pi/pull/24430) by [@will-bogusz](https://github.com/will-bogusz))
 - Fixed image omission notices changing on a later request, which rewrote the cached prompt ([#23687](https://github.com/can1357/oh-my-pi/pull/23687) by [@koeria](https://github.com/koeria))
 - A prompt that fails because a stored login cannot be decrypted, as with a locked macOS keychain, now says so and how to unlock it instead of reporting a missing API key ([#24328](https://github.com/can1357/oh-my-pi/issues/24328))
+- `apply_patch` leaves unchanged context lines exactly as the file has them, even when the patch writes them with other indentation, dashes or quotes ([#24585](https://github.com/can1357/oh-my-pi/pull/24585) by [@alphastorm](https://github.com/alphastorm)).
+- Images from an eval cell that moved to the background now arrive with its result, and `wait` returns the images of the jobs it reports ([#24586](https://github.com/can1357/oh-my-pi/pull/24586) by [@alphastorm](https://github.com/alphastorm)).
+- Reading a web page that has content no longer returns a PDF it links instead of the page ([#24587](https://github.com/can1357/oh-my-pi/pull/24587) by [@alphastorm](https://github.com/alphastorm)).
+- rust-analyzer now finds definitions and references in a checkout that pins its own Rust toolchain when the session started in another repository ([#24588](https://github.com/can1357/oh-my-pi/pull/24588) by [@alphastorm](https://github.com/alphastorm)).
+- An empty `lsp` `definition`, `type_definition`, `implementation` or `references` lookup now says when rust-analyzer has loaded no crate that contains the file ([#24589](https://github.com/can1357/oh-my-pi/pull/24589) by [@alphastorm](https://github.com/alphastorm)).
+- `issue://`, `pr://` and other GitHub reads try once more when the connection to GitHub drops ([#24590](https://github.com/can1357/oh-my-pi/pull/24590) by [@alphastorm](https://github.com/alphastorm)).
+- `jobs` in a bash call that overlaps a running one no longer shows the session's running background jobs as `Killed: 9`: it lists them once they end, with their exit status and `(from another session)`, and `wait` and `kill` no longer treat them as dead ([#24596](https://github.com/can1357/oh-my-pi/pull/24596) by [@alphastorm](https://github.com/alphastorm)).
 - Fixed images dropped to fit a provider's limit coming back after a resume, fork, session switch or rewind, which rewrote the cached prompt ([#24267](https://github.com/can1357/oh-my-pi/pull/24267) by [@Xytronix](https://github.com/Xytronix))
 - Fixed `/btw`, advisors and auto-learn changing which images the main conversation sends ([#24267](https://github.com/can1357/oh-my-pi/pull/24267) by [@Xytronix](https://github.com/Xytronix))
 - Fixed large tool results sent as images being dropped, text and all, to fit an image size limit ([#24243](https://github.com/can1357/oh-my-pi/pull/24243) by [@Xytronix](https://github.com/Xytronix))
@@ -78,6 +88,7 @@
 - Pasted and `@`-mentioned MKV, AVI, WMV and M4V videos are converted to MP4 for models that take video ([#22570](https://github.com/can1357/oh-my-pi/pull/22570) by [@qt715](https://github.com/qt715))
 - The oldest audio and video is left out when a request would exceed the provider's size limit ([#22568](https://github.com/can1357/oh-my-pi/pull/22568) by [@qt715](https://github.com/qt715))
 - `models.yml` models can declare `video` input ([#22540](https://github.com/can1357/oh-my-pi/pull/22540) by [@qt715](https://github.com/qt715))
+- `read talk.mp3:transcript` and `read clip.mp4:transcript` return what is said as timestamped text, using the active model, or one you set for the vision or default role, if it takes audio; `:0-20:00:transcript` transcribes part of a recording ([#16611](https://github.com/can1357/oh-my-pi/pull/16611) by [@will-bogusz](https://github.com/will-bogusz))
 
 ### Changed
 
